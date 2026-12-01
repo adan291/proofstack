@@ -105,7 +105,7 @@ experience:
       - "Backend de una plataforma interna de gestión de eventos (API REST con Spring\
         \ Boot, MongoDB y almacenamiento de objetos)."
       - Migración de aplicaciones de Tomcat 9 a Tomcat 10 (javax a jakarta).
-      - "Metodología ágil con Jira: sprints trimestrales y dailies."
+      - "Metodología ágil con Jira: sprints de 4 semanas y dailies."
     technologies:
       - Java
       - Spring Boot
@@ -133,7 +133,7 @@ experience:
       - "Backend y frontend en Ada y Bash, y diseño y gestión de la base de datos."
       - "Recién incorporado, me asignaron la tutoría de una persona en prácticas,\
         \ a la que formé y di soporte."
-      - "Metodología ágil con Jira: sprints trimestrales y dailies."
+      - "Metodología ágil con Jira: sprints de 4 semanas y dailies."
     technologies:
       - Ada
       - Bash
