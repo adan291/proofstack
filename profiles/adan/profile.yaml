@@ -105,6 +105,7 @@ experience:
       - "Backend de una plataforma interna de gestión de eventos (API REST con Spring\
         \ Boot, MongoDB y almacenamiento de objetos)."
       - Migración de aplicaciones de Tomcat 9 a Tomcat 10 (javax a jakarta).
+      - "Metodología ágil con Jira: sprints trimestrales y dailies."
     technologies:
       - Java
       - Spring Boot
@@ -117,6 +118,7 @@ experience:
       - Tomcat
       - Jakarta EE
       - Docker
+      - Jira
     evidence:
       - event-platform-backend
   - id: indra
@@ -131,10 +133,12 @@ experience:
       - "Backend y frontend en Ada y Bash, y diseño y gestión de la base de datos."
       - "Recién incorporado, me asignaron la tutoría de una persona en prácticas,\
         \ a la que formé y di soporte."
+      - "Metodología ágil con Jira: sprints trimestrales y dailies."
     technologies:
       - Ada
       - Bash
       - SQL
+      - Jira
   - id: transcom
     role: Teleoperador
     company: Transcom

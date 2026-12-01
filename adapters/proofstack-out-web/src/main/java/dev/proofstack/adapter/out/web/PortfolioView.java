@@ -18,7 +18,17 @@ public record PortfolioView(
         List<FeaturedView> featured,
         List<AlternateView> alternates,
         String currentRole,
-        List<CertificationView> certifications) {
+        List<CertificationView> certifications,
+        List<SpokenLanguageView> spokenLanguages) {
+    /** A language the person speaks and how well; level is empty when not given. */
+    public record SpokenLanguageView(String name, String level) {
+        public boolean hasLevel() {
+            return !level.isBlank();
+        }
+    }
+    public boolean hasSpokenLanguages() {
+        return !spokenLanguages.isEmpty();
+    }
     /** A certification: its title, who issued it and when, and where to verify it (empty when there is no link). */
     public record CertificationView(String title, String detail, String url) {
         public boolean hasDetail() {
@@ -34,9 +44,9 @@ public record PortfolioView(
         return !certifications.isEmpty();
     }
 
-    /** Studies and certifications share the Education section; it shows when either is present. */
+    /** Studies, certifications and languages share the Education section; it shows when any is present. */
     public boolean hasEducationSection() {
-        return hasEducation() || hasCertifications();
+        return hasEducation() || hasCertifications() || hasSpokenLanguages();
     }
 
     /** The same portfolio in another language. */

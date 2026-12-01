@@ -206,6 +206,24 @@ class ArchitectureThemeRendererTest {
     }
 
     @Test
+    void spokenLanguagesAreListedUnderEducation() {
+        Profile base = profile("Ada");
+        Profile profile = new Profile("en", base.person(), base.experience(), List.of(), base.projects(),
+                base.skills(), base.evidence(), base.labs(),
+                List.of(new dev.proofstack.core.domain.Language("English", "C1"),
+                        new dev.proofstack.core.domain.Language("French", null)),
+                List.of());
+
+        String html = html(profile);
+
+        assertThat(html).contains("<a href=\"#education\">Education</a>")
+                .contains("<h3 class=\"timeline__other-title\">Languages</h3>")
+                .contains("<li><strong>English</strong>: C1</li>")
+                .contains("<li><strong>French</strong></li>");
+        assertThat(html(base)).doesNotContain("class=\"spoken\"");
+    }
+
+    @Test
     void contactShowsTheEmailAddressItself() {
         Profile base = profile("Ada");
         PersonalInfo p = base.person();

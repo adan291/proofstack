@@ -247,6 +247,14 @@
       {{/certifications}}
     </ul>
     {{/hasCertifications}}
+    {{#hasSpokenLanguages}}
+    <h3 class="timeline__other-title">{{t.spokenLanguages}}</h3>
+    <ul class="spoken">
+      {{#spokenLanguages}}
+      <li><strong>{{name}}</strong>{{#hasLevel}}: {{level}}{{/hasLevel}}</li>
+      {{/spokenLanguages}}
+    </ul>
+    {{/hasSpokenLanguages}}
   </section>
   {{/hasEducationSection}}
   {{#person.hasLinks}}

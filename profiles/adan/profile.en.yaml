@@ -95,6 +95,7 @@ experience:
       - Testing with JUnit and Mockito.
       - "Backend of an internal event management platform (REST API with Spring Boot, MongoDB and object storage)."
       - Migration of applications from Tomcat 9 to Tomcat 10 (javax to jakarta).
+      - "Agile with Jira: quarterly sprints and daily stand-ups."
     technologies:
       - Java
       - Spring Boot
@@ -107,6 +108,7 @@ experience:
       - Tomcat
       - Jakarta EE
       - Docker
+      - Jira
     evidence:
       - event-platform-backend
   - id: indra
@@ -119,10 +121,12 @@ experience:
       - Development of monitoring software for air traffic management (ATM) and incident resolution.
       - Backend and frontend in Ada and Bash, plus database design and management.
       - Shortly after joining, I was asked to mentor an intern, whom I trained and supported.
+      - "Agile with Jira: quarterly sprints and daily stand-ups."
     technologies:
       - Ada
       - Bash
       - SQL
+      - Jira
   - id: transcom
     role: Call center agent
     company: Transcom

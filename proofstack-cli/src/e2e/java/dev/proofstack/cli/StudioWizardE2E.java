@@ -174,6 +174,22 @@ class StudioWizardE2E extends StudioE2E {
     }
 
     @Test
+    void languagesAreWrittenOnePerLine() throws IOException {
+        openWizard();
+        button("1. Tú").click();
+        page.getByLabel("Idiomas").fill("Español: Nativo\nInglés: B2\n\nFrancés");
+        page.locator("[data-save='you']").click();
+        assertThat(page.locator("#github-title")).isVisible();
+        assertThat(new dev.proofstack.adapter.yaml.YamlProfileSource().load(profile).languages()).containsExactly(
+                new dev.proofstack.core.domain.Language("Español", "Nativo"),
+                new dev.proofstack.core.domain.Language("Inglés", "B2"),
+                new dev.proofstack.core.domain.Language("Francés", null));
+
+        button("1. Tú").click();
+        assertThat(page.getByLabel("Idiomas")).hasValue("Español: Nativo\nInglés: B2\nFrancés");
+    }
+
+    @Test
     void aFailedSaveIsShownNextToTheButton() {
         expectedFailures.add(400);
         openWizard();

@@ -81,6 +81,10 @@ public record UiText(
         return es() ? "Certificaciones" : "Certifications";
     }
 
+    /** Heading of the spoken languages, under Education. */
+    public String spokenLanguages() {
+        return es() ? "Idiomas" : "Languages";
+    }
     /** Link to the document that proves a certification. */
     public String viewCredential() {
         return es() ? "Ver certificado" : "View certificate";

@@ -157,6 +157,17 @@ function showYou() {
   bind($('#you-email'), p.email);
   bind($('#you-location'), p.location);
   bind($('#you-summary'), p.summary);
+  $('#you-languages').value = (state.doc.languages ?? [])
+    .map((l) => (l.level ? `${l.name}: ${l.level}` : l.name)).join('\n');
+}
+/** "Inglés: B2" per line to {name, level}; a line without a colon is a language without a level. */
+function parseLanguages(text) {
+  return text.split('\n').map((line) => line.trim()).filter(Boolean).map((line) => {
+    const colon = line.indexOf(':');
+    const name = (colon < 0 ? line : line.slice(0, colon)).trim();
+    const level = colon < 0 ? '' : line.slice(colon + 1).trim();
+    return level ? { name, level } : { name };
+  }).filter((l) => l.name);
 }
 async function saveYou() {
   const p = (state.doc.person ??= {});
@@ -172,6 +183,9 @@ async function saveYou() {
   setOrDelete(p, 'email', merged($('#you-email').value, p.email));
   setOrDelete(p, 'location', merged($('#you-location').value, p.location));
   setOrDelete(p, 'summary', merged($('#you-summary').value, p.summary));
+  const languages = parseLanguages($('#you-languages').value);
+  if (languages.length) state.doc.languages = languages;
+  else delete state.doc.languages;
   if (await save('Guardado. Ahora, tus repositorios.')) go('github');
 }
 

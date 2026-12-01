@@ -137,7 +137,10 @@ public final class ArchitectureThemeRenderer implements PortfolioRenderer {
                 .map(e -> new PortfolioView.AlternateView(e.getKey(), languageName(e.getKey()), e.getValue()))
                 .toList();
         return new PortfolioView(profile.language(), t, csp, assistant, person, nodes, experience, education,
-                featured(profile), languages, currentRole(profile), certifications(profile, t));
+                featured(profile), languages, currentRole(profile), certifications(profile, t),
+                profile.languages().stream()
+                        .map(l -> new PortfolioView.SpokenLanguageView(l.name(), l.level() == null ? "" : l.level()))
+                        .toList());
     }
 
     static URI askEndpoint(URI base) {
