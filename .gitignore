@@ -28,3 +28,5 @@ profiles/*/profile.linkedin.yaml
 profiles/*/profile.setup.yaml
 # Perfiles de prueba locales
 profiles/adan-desde-cero/
+# Copias de seguridad de perfiles: no se publican
+*.bak

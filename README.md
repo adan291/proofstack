@@ -18,6 +18,7 @@ Cuando lo publiques, tu web quedará en `https://<usuario>.github.io/<repo>/` y 
 
 ```bash
 # 1. Tu copia: pulsa "Use this template" en GitHub y clónala
+#    (en el primer push, un workflow borra el perfil del autor de la plantilla)
 git clone https://github.com/<usuario>/<repo>.git
 cd <repo>
 
@@ -110,6 +111,7 @@ En los ejemplos, `proofstack` es el lanzador: escribe `./proofstack` desde la ca
 | `validate PROFILE` | Solo comprueba que el fichero cumple el esquema |
 | `build PROFILE --out DIR [--with-cv]` | Genera la web, y con `--with-cv`, también el CV |
 | `build … --alternate en=en/` | Enlaza la misma web en otro idioma. Si existe `profile.en.yaml` junto al perfil, el despliegue la publica en `/en/` |
+| `build … --site-url https://<usuario>.github.io/<repo>/` | Añade la vista previa del enlace (Open Graph) que muestran LinkedIn y otras redes. El despliegue lo pasa solo y genera `preview.png`, una captura de la cabecera de la web |
 | `cv PROFILE --out DIR` | Genera el CV (`--job`, `--focus`, `-p`, `--phone`) |
 | `import linkedin ZIP` · `import linkedin-api` · `import github USER` | Importadores sueltos, siempre a un fichero nuevo |
 | `init DIR --name … --headline …` | Un perfil vacío para rellenar a mano |
@@ -210,6 +212,7 @@ Después, los workflows trabajan solos:
 | *Sync profile* | Cada tres meses | Abre una issue para que traigas LinkedIn desde Studio |
 | *CI* | Cada push a `main` y cada pull request | Compila y pasa los tests y las reglas de arquitectura |
 | *Release CLI* | Cada tag `v*` | Publica `proofstack.jar` con su SHA-256 |
+| *Template cleanup* | El primer push de una copia hecha con *Use this template* | Borra el perfil del autor de la plantilla (`profiles/adan`) |
 
 Mientras un proyecto tenga `TODO`, `doctor` bloquea el despliegue: un pull request aceptado sin completar no cambia tu web.
 

@@ -1,0 +1,25 @@
+# A copy made with "Use this template" starts with the author's own profile in profiles/adan.
+# On the first push of the copy this removes it, so the new owner starts from profiles/example and `proofstack setup`.
+# It never runs in the original repository nor in forks (a fork that sends pull requests must keep the files).
+name: Template cleanup
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  cleanup:
+    if: github.repository != 'adan291/proofstack' && !github.event.repository.fork
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Remove the author's profile
+        run: |
+          [ -d profiles/adan ] || { echo "Nothing to remove."; exit 0; }
+          git rm -r --quiet profiles/adan
+          git config user.name "github-actions[bot]"
+          git config user.email "41898333+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Remove the template author's profile"
+          git push

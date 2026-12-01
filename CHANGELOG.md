@@ -5,6 +5,9 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). L
 ## [Unreleased]
 
 ### Añadido
+- `build --site-url`: la web lleva enlace canónico y etiquetas Open Graph, para que LinkedIn muestre una tarjeta con título, resumen e imagen. El despliegue calcula la dirección (o usa la variable `PROOFSTACK_SITE_URL`) y genera `preview.png` con Chrome.
+- Plantilla: en una copia hecha con *Use this template*, el primer push borra `profiles/adan`, así la copia empieza sin los datos del autor. No se ejecuta en el repositorio original ni en forks.
+- CI: si fallan los tests, guarda los informes de Surefire 7 días como artefacto.
 - Web: los idiomas del perfil aparecen en la sección Formación, con una barra de 7 pasos (A1 a C2 y nativo) cuando el nivel está en esa escala; si es texto libre, solo el texto. El asistente de Studio (paso «Tú», el que abre `proofstack setup`) tiene una fila por idioma con su nivel en un desplegable. El paso LinkedIn recuerda que la metodología de trabajo se añade en el editor completo.
 - Studio: asistente de textos con IA, opcional y con cualquier proveedor ([ADR-017](docs/adr/ADR-017-text-assistant-any-provider.md)). Mejora, acorta, corrige y traduce el resumen, el titular, los proyectos, los logros, las frases por área, las evidencias y el mensaje de contacto, con la propuesta junto al texto actual y las diferencias marcadas. Habla cuatro protocolos (`openai`, `anthropic`, `gemini`, `ollama`) y se configura en `~/.proofstack/ai.json` o con `PROOFSTACK_AI_*`; la clave no llega nunca al navegador. Pide permiso antes de enviar el perfil a un proveedor que no esté en tu equipo, no envía teléfono ni email, avisa de las cifras que no están en el perfil y no guarda nada sin que lo pidas.
 - La documentación ya no usa un perfil real como ejemplo: las direcciones aparecen como `https://<usuario>.github.io/<repo>/` y el ejemplo es `profiles/example`.

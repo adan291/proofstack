@@ -22,6 +22,14 @@ jobs:
 
       - name: Build, unit tests and architecture tests
         run: mvn -B -ntp verify dependency:list -DincludeScope=runtime -DoutputFile=target/runtime-deps.txt
+      # The run log needs a login to read; the reports of a failed test are kept for a week to see why.
+      - name: Keep the test reports of a failure
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: surefire-reports
+          path: '**/target/surefire-reports/'
+          retention-days: 7
 
       - name: Known vulnerabilities in runtime dependencies (OSV)
         run: python3 .github/scripts/osv_check.py $(find . -path '*/target/runtime-deps.txt')

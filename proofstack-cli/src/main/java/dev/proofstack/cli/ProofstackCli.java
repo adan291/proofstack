@@ -167,7 +167,12 @@ public final class ProofstackCli implements Runnable {
     }
 
     static PortfolioService portfolio(java.net.URI assistantUrl, java.util.Map<String, String> alternates) {
-        return new PortfolioService(new YamlProfileSource(), new ArchitectureThemeRenderer(assistantUrl, null, alternates),
+        return portfolio(assistantUrl, alternates, null);
+    }
+
+    static PortfolioService portfolio(java.net.URI assistantUrl, java.util.Map<String, String> alternates,
+                                      java.net.URI siteUrl) {
+        return new PortfolioService(new YamlProfileSource(), new ArchitectureThemeRenderer(assistantUrl, null, alternates, siteUrl),
                 new FileSystemArtifactSink());
     }
 
@@ -177,7 +182,12 @@ public final class ProofstackCli implements Runnable {
 
     static PortfolioService portfolioWithCv(java.net.URI assistantUrl, String cvLink,
                                             java.util.Map<String, String> alternates) {
-        var renderer = new SiteWithCvRenderer(new ArchitectureThemeRenderer(assistantUrl, cvLink, alternates),
+        return portfolioWithCv(assistantUrl, cvLink, alternates, null);
+    }
+
+    static PortfolioService portfolioWithCv(java.net.URI assistantUrl, String cvLink,
+                                            java.util.Map<String, String> alternates, java.net.URI siteUrl) {
+        var renderer = new SiteWithCvRenderer(new ArchitectureThemeRenderer(assistantUrl, cvLink, alternates, siteUrl),
                 new dev.proofstack.adapter.out.cv.CvRenderer());
         return new PortfolioService(new YamlProfileSource(), renderer, new FileSystemArtifactSink());
     }
@@ -263,6 +273,11 @@ public final class ProofstackCli implements Runnable {
                 description = "Same portfolio in another language, linked from the page (repeatable), e.g. --alternate en=en/ or --alternate es=../")
         java.util.Map<String, String> alternates = new java.util.LinkedHashMap<>();
 
+        @Option(names = "--site-url", paramLabel = "URL",
+                description = "Public https address of the page, e.g. https://ada.github.io/portfolio/. Adds the link preview "
+                        + "(Open Graph) that LinkedIn shows; the image is preview.png next to index.html, made when publishing")
+        java.net.URI siteUrl;
+
         @Spec
         CommandLine.Model.CommandSpec spec;
 
@@ -275,7 +290,7 @@ public final class ProofstackCli implements Runnable {
             }
             PortfolioService service;
             try {
-                service = withCv ? portfolioWithCv(assistantUrl, cvLink, alternates) : portfolio(assistantUrl, alternates);
+                service = withCv ? portfolioWithCv(assistantUrl, cvLink, alternates, siteUrl) : portfolio(assistantUrl, alternates, siteUrl);
             } catch (IllegalArgumentException e) {
                 err.println(e.getMessage());
                 return INVALID;

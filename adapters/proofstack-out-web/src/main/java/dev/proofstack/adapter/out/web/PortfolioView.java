@@ -19,7 +19,11 @@ public record PortfolioView(
         List<AlternateView> alternates,
         String currentRole,
         List<CertificationView> certifications,
+        OpenGraphView og,
         List<SpokenLanguageView> spokenLanguages) {
+    /** Link preview (Open Graph): only when the public address of the page is known. */
+    public record OpenGraphView(String url, String image, String title, String description, String locale) {
+    }
     /**
      * A language the person speaks and how well; level is empty when not given. {@code bars} has one entry per step
      * of the scale A1, A2, B1, B2, C1, C2, native, and is empty when the level is free text outside that scale.

@@ -3,6 +3,7 @@
 #   2. Settings → Secrets and variables → Actions → Variables (Repository variables, not environment ones):
 #        PROOFSTACK_PROFILE        e.g. profiles/ada/profile.yaml   (required to publish your own profile)
 #        PROOFSTACK_ASSISTANT_URL  optional, https URL of your ask-my-portfolio service
+#        PROOFSTACK_SITE_URL       optional, only with a custom domain (default: https://<owner>.github.io/<repo>/)
 # The deploy is blocked while `proofstack doctor` reports errors (TODOs, sample links...).
 name: Deploy portfolio
 
@@ -32,6 +33,9 @@ jobs:
     env:
       PROFILE: ${{ vars.PROOFSTACK_PROFILE || 'profiles/example/profile.yaml' }}
       ASSISTANT_URL: ${{ vars.PROOFSTACK_ASSISTANT_URL }}
+      SITE_URL: ${{ vars.PROOFSTACK_SITE_URL }}
+      OWNER: ${{ github.repository_owner }}
+      REPO: ${{ github.event.repository.name }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
@@ -47,6 +51,14 @@ jobs:
           EN="${PROFILE%.yaml}.en.yaml"
           if [ -f "$EN" ]; then echo "PROFILE_EN=$EN" >> "$GITHUB_ENV"; fi
 
+      # Where the site will live, for the link preview (Open Graph) that LinkedIn shows.
+      - name: Site address
+        run: |
+          if [ -z "$SITE_URL" ]; then
+            owner="${OWNER,,}"
+            if [ "${REPO,,}" = "$owner.github.io" ]; then SITE_URL="https://$owner.github.io/"; else SITE_URL="https://$owner.github.io/$REPO/"; fi
+          fi
+          echo "SITE_URL=${SITE_URL%/}/" >> "$GITHUB_ENV"
       - name: Ready to publish?
         run: |
           java -jar proofstack-cli/target/proofstack.jar doctor "$PROFILE"
@@ -54,11 +66,11 @@ jobs:
 
       - name: Build site and CV
         run: |
-          ARGS=(build "$PROFILE" --out dist --with-cv --cv-link cv/cv.pdf)
+          ARGS=(build "$PROFILE" --out dist --with-cv --cv-link cv/cv.pdf --site-url "$SITE_URL")
           if [ -n "$ASSISTANT_URL" ]; then ARGS+=(--assistant-url "$ASSISTANT_URL"); fi
           if [ -n "$PROFILE_EN" ]; then
             java -jar proofstack-cli/target/proofstack.jar "${ARGS[@]}" --alternate en=en/
-            EN_ARGS=(build "$PROFILE_EN" --out dist/en --with-cv --cv-link cv/cv.pdf --alternate es=../)
+            EN_ARGS=(build "$PROFILE_EN" --out dist/en --with-cv --cv-link cv/cv.pdf --alternate es=../ --site-url "${SITE_URL}en/")
             if [ -n "$ASSISTANT_URL" ]; then EN_ARGS+=(--assistant-url "$ASSISTANT_URL"); fi
             java -jar proofstack-cli/target/proofstack.jar "${EN_ARGS[@]}"
           else
@@ -72,6 +84,15 @@ jobs:
             google-chrome --headless=new --disable-gpu --no-sandbox --no-pdf-header-footer \
               --print-to-pdf="$dir/cv/cv.pdf" "file://$PWD/$dir/cv/cv.html"
             test -s "$dir/cv/cv.pdf"
+          done
+      # The preview card is the top of the page itself, at the size LinkedIn asks for.
+      - name: Link preview image
+        run: |
+          for dir in dist dist/en; do
+            [ -f "$dir/index.html" ] || continue
+            google-chrome --headless=new --disable-gpu --no-sandbox --hide-scrollbars --force-prefers-reduced-motion \
+              --window-size=1200,627 --screenshot="$dir/preview.png" "file://$PWD/$dir/index.html"
+            test -s "$dir/preview.png"
           done
       - name: Guide
         run: cp -r docs/guide dist/guide

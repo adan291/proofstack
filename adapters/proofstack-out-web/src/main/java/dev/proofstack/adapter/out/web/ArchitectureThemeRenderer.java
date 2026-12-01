@@ -49,6 +49,9 @@ public final class ArchitectureThemeRenderer implements PortfolioRenderer {
 
     private static final String THEME = "/themes/architecture/";
     private static final int FEATURED = 3;
+    /** Preview image for link cards, 1200 x 627 as LinkedIn recommends. */
+    public static final String PREVIEW_IMAGE = "preview.png";
+    private static final int PREVIEW_TEXT = 200;
 
     private static final String BASE_CSP = "default-src 'self'; script-src 'self'; style-src 'self'; "
             + "img-src 'self' data:; base-uri 'none'; form-action 'none'";
@@ -59,6 +62,7 @@ public final class ArchitectureThemeRenderer implements PortfolioRenderer {
     private final URI assistantEndpoint;
     private final String cvHref;
     private final Map<String, String> alternates;
+    private final URI siteUrl;
 
     public ArchitectureThemeRenderer() {
         this(null);
@@ -85,6 +89,16 @@ public final class ArchitectureThemeRenderer implements PortfolioRenderer {
      *                   (e.g. {@code en/} or {@code ../}). Shown as a language switch and as {@code hreflang} links.
      */
     public ArchitectureThemeRenderer(URI assistantBaseUrl, String cvHref, Map<String, String> alternates) {
+        this(assistantBaseUrl, cvHref, alternates, null);
+    }
+
+    /**
+     * @param siteUrl public https address of this page (e.g. {@code https://ada.github.io/portfolio/}), or {@code null}.
+     *                With it the page gets a canonical link and Open Graph tags, so LinkedIn and others show a preview
+     *                card; the image is {@value #PREVIEW_IMAGE} next to the page, made by whoever publishes the site.
+     */
+    public ArchitectureThemeRenderer(URI assistantBaseUrl, String cvHref, Map<String, String> alternates, URI siteUrl) {
+        this.siteUrl = siteUrl == null ? null : siteUrl(siteUrl);
         this.alternates = validAlternates(alternates);
         this.assistantEndpoint = assistantBaseUrl == null ? null : askEndpoint(assistantBaseUrl);
         this.cvHref = cvHref == null ? null : relativeHref(cvHref);
@@ -137,11 +151,42 @@ public final class ArchitectureThemeRenderer implements PortfolioRenderer {
                 .map(e -> new PortfolioView.AlternateView(e.getKey(), languageName(e.getKey()), e.getValue()))
                 .toList();
         return new PortfolioView(profile.language(), t, csp, assistant, person, nodes, experience, education,
-                featured(profile), languages, currentRole(profile), certifications(profile, t),
+                featured(profile), languages, currentRole(profile), certifications(profile, t), openGraph(profile),
                 profile.languages().stream()
                         .map(l -> new PortfolioView.SpokenLanguageView(l.name(), l.level() == null ? "" : l.level(),
                                 bars(languageStep(l.level()))))
                         .toList());
+    }
+
+    private PortfolioView.OpenGraphView openGraph(Profile profile) {
+        if (siteUrl == null) {
+            return null;
+        }
+        var p = profile.person();
+        String text = p.summary() == null || p.summary().isBlank() || p.summary().startsWith("TODO") ? p.headline() : p.summary();
+        return new PortfolioView.OpenGraphView(siteUrl.toString(), siteUrl.resolve(PREVIEW_IMAGE).toString(),
+                p.name() + " · " + p.headline(), shorten(text.strip().replaceAll("\\s+", " "), PREVIEW_TEXT),
+                "es".equals(profile.language()) ? "es_ES" : "en_US");
+    }
+
+    /** At most {@code max} characters, cut at a space and ended with an ellipsis. */
+    static String shorten(String text, int max) {
+        if (text.length() <= max) {
+            return text;
+        }
+        int cut = text.lastIndexOf(' ', max - 1);
+        return text.substring(0, cut > max / 2 ? cut : max - 1).replaceAll("[\\s,.;:]+$", "") + "…";
+    }
+
+    /** Absolute https address of a folder, so relative names resolve inside it: the trailing slash is added. */
+    static URI siteUrl(URI url) {
+        String scheme = url.getScheme() == null ? "" : url.getScheme().toLowerCase(Locale.ROOT);
+        if (!scheme.equals("https") || url.getHost() == null || url.getUserInfo() != null || url.getQuery() != null
+                || url.getFragment() != null) {
+            throw new IllegalArgumentException("site URL must be https, without credentials, query or fragment: " + url);
+        }
+        String path = url.getRawPath() == null || url.getRawPath().isEmpty() ? "/" : url.getRawPath();
+        return URI.create(scheme + "://" + url.getRawAuthority() + (path.endsWith("/") ? path : path + "/"));
     }
 
     static URI askEndpoint(URI base) {

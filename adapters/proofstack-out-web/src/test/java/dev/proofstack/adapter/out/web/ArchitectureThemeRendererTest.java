@@ -230,6 +230,34 @@ class ArchitectureThemeRendererTest {
     }
 
     @Test
+    void siteUrlAddsALinkPreviewAndWithoutItThereIsNone() {
+        String html = new ArchitectureThemeRenderer(null, null, java.util.Map.of(),
+                java.net.URI.create("https://ada.github.io/portfolio")).render(profile("Ada")).getFirst().content();
+
+        assertThat(html).contains("<link rel=\"canonical\" href=\"https://ada.github.io/portfolio/\">")
+                .contains("<meta property=\"og:url\" content=\"https://ada.github.io/portfolio/\">")
+                .contains("<meta property=\"og:image\" content=\"https://ada.github.io/portfolio/preview.png\">")
+                .contains("<meta property=\"og:title\" content=\"Ada · ")
+                .contains("<meta property=\"og:locale\" content=\"en_US\">")
+                .contains("<meta name=\"twitter:card\" content=\"summary_large_image\">");
+        assertThat(html(profile("Ada"))).doesNotContain("og:").doesNotContain("canonical");
+    }
+
+    @Test
+    void siteUrlMustBeHttpsWithoutQuery() {
+        for (String bad : List.of("http://ada.github.io/", "https://ada.github.io/?x=1", "https://u:p@ada.github.io/", "/relative/")) {
+            org.assertj.core.api.Assertions.assertThatThrownBy(() -> new ArchitectureThemeRenderer(null, null,
+                    java.util.Map.of(), java.net.URI.create(bad))).isInstanceOf(IllegalArgumentException.class);
+        }
+    }
+
+    @Test
+    void previewTextIsCutAtASpace() {
+        assertThat(ArchitectureThemeRenderer.shorten("short", 200)).isEqualTo("short");
+        assertThat(ArchitectureThemeRenderer.shorten("one two three, four", 15)).isEqualTo("one two three…");
+    }
+
+    @Test
     void languageLevelsMapToTheSevenStepScale() {
         assertThat(ArchitectureThemeRenderer.languageStep("A1")).isEqualTo(1);
         assertThat(ArchitectureThemeRenderer.languageStep("B1")).isEqualTo(3);
