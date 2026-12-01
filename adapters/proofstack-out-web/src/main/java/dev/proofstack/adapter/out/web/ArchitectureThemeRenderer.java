@@ -139,7 +139,8 @@ public final class ArchitectureThemeRenderer implements PortfolioRenderer {
         return new PortfolioView(profile.language(), t, csp, assistant, person, nodes, experience, education,
                 featured(profile), languages, currentRole(profile), certifications(profile, t),
                 profile.languages().stream()
-                        .map(l -> new PortfolioView.SpokenLanguageView(l.name(), l.level() == null ? "" : l.level()))
+                        .map(l -> new PortfolioView.SpokenLanguageView(l.name(), l.level() == null ? "" : l.level(),
+                                bars(languageStep(l.level()))))
                         .toList());
     }
 
@@ -178,6 +179,32 @@ public final class ArchitectureThemeRenderer implements PortfolioRenderer {
                                 .filter(s -> !s.isBlank()).collect(Collectors.joining(" · ")),
                         c.link() == null ? "" : c.link().url()))
                 .toList();
+    }
+
+    /** Steps of the language meter: A1 to C2 (CEFR) and native. */
+    static final int LANGUAGE_STEPS = 7;
+    private static final java.util.regex.Pattern CEFR = java.util.regex.Pattern.compile("(?i)\\b([ABC])([12])\\b");
+    private static final java.util.regex.Pattern NATIVE = java.util.regex.Pattern.compile(
+            "(?iu)nativ|lengua materna|mother tongue|biling");
+
+    /** 1 (A1) to 7 (native) when the level is on the scale, else 0: free text such as "Learning" gets no meter. */
+    static int languageStep(String level) {
+        if (level == null || level.isBlank()) {
+            return 0;
+        }
+        if (NATIVE.matcher(level).find()) {
+            return LANGUAGE_STEPS;
+        }
+        var m = CEFR.matcher(level);
+        if (!m.find()) {
+            return 0;
+        }
+        return (Character.toUpperCase(m.group(1).charAt(0)) - 'A') * 2 + Integer.parseInt(m.group(2));
+    }
+
+    private static List<PortfolioView.BarView> bars(int step) {
+        return step == 0 ? List.of() : java.util.stream.IntStream.rangeClosed(1, LANGUAGE_STEPS)
+                .mapToObj(i -> new PortfolioView.BarView(i <= step)).toList();
     }
 
     /** Name of a language in that same language, as a reader looks for it: "English", "Español". */

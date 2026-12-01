@@ -251,7 +251,7 @@
     <h3 class="timeline__other-title">{{t.spokenLanguages}}</h3>
     <ul class="spoken">
       {{#spokenLanguages}}
-      <li><strong>{{name}}</strong>{{#hasLevel}}: {{level}}{{/hasLevel}}</li>
+      <li class="spoken__item"><strong class="spoken__name">{{name}}</strong>{{#hasBars}}<span class="meter" aria-hidden="true">{{#bars}}<span class="meter__bar{{#on}} is-on{{/on}}"></span>{{/bars}}</span>{{/hasBars}}{{#hasLevel}}<span class="spoken__level">{{level}}</span>{{/hasLevel}}</li>
       {{/spokenLanguages}}
     </ul>
     {{/hasSpokenLanguages}}

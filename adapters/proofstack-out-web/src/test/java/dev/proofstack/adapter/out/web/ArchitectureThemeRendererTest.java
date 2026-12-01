@@ -211,16 +211,35 @@ class ArchitectureThemeRendererTest {
         Profile profile = new Profile("en", base.person(), base.experience(), List.of(), base.projects(),
                 base.skills(), base.evidence(), base.labs(),
                 List.of(new dev.proofstack.core.domain.Language("English", "C1"),
+                        new dev.proofstack.core.domain.Language("Romanian", "Learning"),
                         new dev.proofstack.core.domain.Language("French", null)),
                 List.of());
 
         String html = html(profile);
 
+        String on = "<span class=\"meter__bar is-on\"></span>";
+        String off = "<span class=\"meter__bar\"></span>";
         assertThat(html).contains("<a href=\"#education\">Education</a>")
                 .contains("<h3 class=\"timeline__other-title\">Languages</h3>")
-                .contains("<li><strong>English</strong>: C1</li>")
-                .contains("<li><strong>French</strong></li>");
+                .contains("<li class=\"spoken__item\"><strong class=\"spoken__name\">English</strong>"
+                        + "<span class=\"meter\" aria-hidden=\"true\">" + on.repeat(5) + off.repeat(2) + "</span>"
+                        + "<span class=\"spoken__level\">C1</span></li>")
+                .contains("<strong class=\"spoken__name\">Romanian</strong><span class=\"spoken__level\">Learning</span></li>")
+                .contains("<strong class=\"spoken__name\">French</strong></li>");
         assertThat(html(base)).doesNotContain("class=\"spoken\"");
+    }
+
+    @Test
+    void languageLevelsMapToTheSevenStepScale() {
+        assertThat(ArchitectureThemeRenderer.languageStep("A1")).isEqualTo(1);
+        assertThat(ArchitectureThemeRenderer.languageStep("B1")).isEqualTo(3);
+        assertThat(ArchitectureThemeRenderer.languageStep("C2 (Proficiency)")).isEqualTo(6);
+        assertThat(ArchitectureThemeRenderer.languageStep("b2")).isEqualTo(4);
+        assertThat(ArchitectureThemeRenderer.languageStep("Nativo")).isEqualTo(7);
+        assertThat(ArchitectureThemeRenderer.languageStep("Native")).isEqualTo(7);
+        assertThat(ArchitectureThemeRenderer.languageStep("Bilingüe")).isEqualTo(7);
+        assertThat(ArchitectureThemeRenderer.languageStep("En aprendizaje")).isZero();
+        assertThat(ArchitectureThemeRenderer.languageStep(null)).isZero();
     }
 
     @Test

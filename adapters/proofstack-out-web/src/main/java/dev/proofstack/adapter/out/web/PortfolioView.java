@@ -20,11 +20,22 @@ public record PortfolioView(
         String currentRole,
         List<CertificationView> certifications,
         List<SpokenLanguageView> spokenLanguages) {
-    /** A language the person speaks and how well; level is empty when not given. */
-    public record SpokenLanguageView(String name, String level) {
+    /**
+     * A language the person speaks and how well; level is empty when not given. {@code bars} has one entry per step
+     * of the scale A1, A2, B1, B2, C1, C2, native, and is empty when the level is free text outside that scale.
+     */
+    public record SpokenLanguageView(String name, String level, List<BarView> bars) {
         public boolean hasLevel() {
             return !level.isBlank();
         }
+
+        public boolean hasBars() {
+            return !bars.isEmpty();
+        }
+    }
+
+    /** One step of a language level meter. */
+    public record BarView(boolean on) {
     }
     public boolean hasSpokenLanguages() {
         return !spokenLanguages.isEmpty();

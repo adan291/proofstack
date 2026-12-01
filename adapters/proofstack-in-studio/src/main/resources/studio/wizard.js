@@ -157,15 +157,50 @@ function showYou() {
   bind($('#you-email'), p.email);
   bind($('#you-location'), p.location);
   bind($('#you-summary'), p.summary);
-  $('#you-languages').value = (state.doc.languages ?? [])
-    .map((l) => (l.level ? `${l.name}: ${l.level}` : l.name)).join('\n');
+  const list = $('#you-languages');
+  list.replaceChildren();
+  (state.doc.languages ?? []).forEach((l) => addLanguageRow(l.name, l.level));
+  if (!list.children.length) addLanguageRow('', '');
 }
-/** "Inglés: B2" per line to {name, level}; a line without a colon is a language without a level. */
-function parseLanguages(text) {
-  return text.split('\n').map((line) => line.trim()).filter(Boolean).map((line) => {
-    const colon = line.indexOf(':');
-    const name = (colon < 0 ? line : line.slice(0, colon)).trim();
-    const level = colon < 0 ? '' : line.slice(colon + 1).trim();
+
+/** The scale the web draws as a meter; "Nativo" in a Spanish profile, "Native" in an English one. */
+const LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
+let languageRows = 0;
+const nativeLevel = () => (state.doc.language === 'en' ? 'Native' : 'Nativo');
+
+/** One language: its name, a level from the scale (or the free text already in the file) and a remove button. */
+function addLanguageRow(name, level) {
+  const list = $('#you-languages');
+  const n = list.children.length + 1;
+  const uid = ++languageRows; // ids stay unique after a row is removed
+  const row = document.createElement('li');
+  row.className = 'wizard__lang';
+  const nameId = `you-language-${uid}`;
+  const levelId = `you-language-level-${uid}`;
+  const nameLabel = Object.assign(document.createElement('label'), { htmlFor: nameId, className: 'sr-only', textContent: `Idioma ${n}` });
+  const nameInput = Object.assign(document.createElement('input'), { id: nameId, className: 'wizard__lang-name', value: name ?? '', placeholder: 'Inglés' });
+  const levelLabel = Object.assign(document.createElement('label'), { htmlFor: levelId, className: 'sr-only', textContent: `Nivel del idioma ${n}` });
+  const select = Object.assign(document.createElement('select'), { id: levelId, className: 'wizard__lang-level' });
+  const options = ['', ...LEVELS, nativeLevel()];
+  if (level && !options.some((o) => o.toLowerCase() === level.toLowerCase())) options.push(level);
+  for (const value of options) {
+    select.append(new Option(value || 'Sin nivel', value, false, !!level && value.toLowerCase() === level.toLowerCase()));
+  }
+  const remove = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn--small btn--danger', textContent: 'Quitar' });
+  remove.setAttribute('aria-label', `Quitar el idioma ${n}`);
+  remove.addEventListener('click', () => {
+    row.remove();
+    $('#you-add-language').focus();
+  });
+  row.append(nameLabel, nameInput, levelLabel, select, remove);
+  list.append(row);
+  return nameInput;
+}
+
+function typedLanguages() {
+  return [...document.querySelectorAll('#you-languages .wizard__lang')].map((row) => {
+    const name = row.querySelector('.wizard__lang-name').value.trim();
+    const level = row.querySelector('.wizard__lang-level').value;
     return level ? { name, level } : { name };
   }).filter((l) => l.name);
 }
@@ -183,7 +218,7 @@ async function saveYou() {
   setOrDelete(p, 'email', merged($('#you-email').value, p.email));
   setOrDelete(p, 'location', merged($('#you-location').value, p.location));
   setOrDelete(p, 'summary', merged($('#you-summary').value, p.summary));
-  const languages = parseLanguages($('#you-languages').value);
+  const languages = typedLanguages();
   if (languages.length) state.doc.languages = languages;
   else delete state.doc.languages;
   if (await save('Guardado. Ahora, tus repositorios.')) go('github');
@@ -565,6 +600,7 @@ $('#linkedin-import').addEventListener('click', importLinkedIn);
 $('#project-next').addEventListener('click', saveProject);
 $('#project-prev').addEventListener('click', () => { state.projectIndex = Math.max(0, state.projectIndex - 1); showProjects(); });
 $('#project-remove').addEventListener('click', removeProject);
+$('#you-add-language').addEventListener('click', () => addLanguageRow('', '').focus());
 
 (async () => {
   if (!token) {

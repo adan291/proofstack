@@ -177,16 +177,26 @@ class StudioWizardE2E extends StudioE2E {
     void languagesAreWrittenOnePerLine() throws IOException {
         openWizard();
         button("1. Tú").click();
-        page.getByLabel("Idiomas").fill("Español: Nativo\nInglés: B2\n\nFrancés");
+        page.getByLabel("Idioma 1", new Page.GetByLabelOptions().setExact(true)).fill("Español");
+        page.getByLabel("Nivel del idioma 1").selectOption("Native");
+        button("Añadir idioma").click();
+        page.getByLabel("Idioma 2", new Page.GetByLabelOptions().setExact(true)).fill("Inglés");
+        page.getByLabel("Nivel del idioma 2").selectOption("B2");
+        button("Añadir idioma").click();
+        page.getByLabel("Idioma 3", new Page.GetByLabelOptions().setExact(true)).fill("Klingon");
+        button("Añadir idioma").click();
+        page.getByLabel("Idioma 4", new Page.GetByLabelOptions().setExact(true)).fill("Francés");
+        page.getByLabel("Quitar el idioma 3").click();
         page.locator("[data-save='you']").click();
         assertThat(page.locator("#github-title")).isVisible();
         assertThat(new dev.proofstack.adapter.yaml.YamlProfileSource().load(profile).languages()).containsExactly(
-                new dev.proofstack.core.domain.Language("Español", "Nativo"),
+                new dev.proofstack.core.domain.Language("Español", "Native"),
                 new dev.proofstack.core.domain.Language("Inglés", "B2"),
                 new dev.proofstack.core.domain.Language("Francés", null));
 
         button("1. Tú").click();
-        assertThat(page.getByLabel("Idiomas")).hasValue("Español: Nativo\nInglés: B2\nFrancés");
+        assertThat(page.locator("#you-languages .wizard__lang")).hasCount(3);
+        assertThat(page.getByLabel("Nivel del idioma 2")).hasValue("B2");
     }
 
     @Test

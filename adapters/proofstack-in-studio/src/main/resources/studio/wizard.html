@@ -40,8 +40,12 @@
       <div class="field"><label for="you-email">Email</label><input id="you-email" type="email" autocomplete="email"></div>
       <div class="field"><label for="you-location">Ciudad</label><input id="you-location" placeholder="Madrid, España"></div>
       <div class="field"><label for="you-summary">Resumen</label><textarea id="you-summary" rows="4" placeholder="2 o 3 frases: qué construyes, con qué y qué te diferencia."></textarea></div>
-      <div class="field"><label for="you-languages">Idiomas</label><textarea id="you-languages" rows="3" aria-describedby="you-languages-hint" placeholder="Español: Nativo&#10;Inglés: B2"></textarea>
-        <p id="you-languages-hint" class="wizard__hint">Uno por línea: idioma, dos puntos y nivel (por ejemplo B2 o Nativo). Salen en la web y en el CV.</p></div>
+      <fieldset class="field wizard__langs">
+        <legend>Idiomas</legend>
+        <p class="wizard__hint">Con un nivel de A1 a Nativo, la web muestra una barra; el CV lo pone en texto.</p>
+        <ul id="you-languages" class="wizard__lang-list"></ul>
+        <button type="button" class="btn btn--small btn--add" id="you-add-language">Añadir idioma</button>
+      </fieldset>
       <p class="wizard__msg" role="alert"></p>
       <div class="wizard__actions"><button type="button" class="btn btn--primary" data-save="you">Guardar y seguir</button></div>
     </section>
@@ -96,6 +100,7 @@
         <p class="wizard__hint">Trae tu experiencia, formación, skills, idiomas y certificaciones. Se abre LinkedIn en otra pestaña: pulsa <em>Permitir</em> y vuelve aquí. Tus proyectos y evidencias no se tocan.</p>
         <ul id="linkedin-result" class="wizard__list" hidden></ul>
       </div>
+      <p class="wizard__hint">LinkedIn no dice cómo trabajabais (Scrum, sprints, dailies, Jira…). Añádelo en el <a href="/">editor completo</a>: <em>Experiencia</em>, el puesto, <em>Logros</em>.</p>
       <p class="wizard__msg" role="alert"></p>
       <div class="wizard__actions">
         <button type="button" class="btn" data-skip="linkedin">Saltar</button>
