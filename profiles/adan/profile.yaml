@@ -257,14 +257,14 @@ projects:
     learnings:
       - "Separar app, domain e infra permitió cambiar el mapeo y el almacenamiento\
         \ sin tocar las reglas del dominio."
+    links:
+      - label: Serbatic (proyecto de empresa)
+        url: https://www.serbatic.es/
     areas:
       - backend
       - architecture
     evidence:
       - event-platform-backend
-    links:
-      - label: Serbatic (proyecto de empresa)
-        url: https://www.serbatic.es/
     areaNotes:
       architecture: "Capas app, domain e infra con comandos y consultas separados:\
         \ el mapeo y el almacenamiento cambiaron sin tocar el dominio."
@@ -506,11 +506,11 @@ projects:
     learnings:
       - Hay que empezar por un inventario de las dependencias transitivas que siguen
         usando javax.
-    areas:
-      - backend
     links:
       - label: Serbatic (proyecto de empresa)
         url: https://www.serbatic.es/
+    areas:
+      - backend
   - id: streamcrowd
     name: StreamCrowd
     summary: "Aplicación web para streamers de Twitch, con YouTube y Kick en camino:\
@@ -538,10 +538,10 @@ projects:
       - ai
       - data
     areaNotes:
-      ai: "Análisis de sentimiento del chat en tiempo real, con integración opcional\
-        \ con OpenAI o Gemini."
       data: "Métricas del directo (mensajes por minuto, engagement, retención y mapa\
         \ de calor de actividad) con exportación a CSV y Excel."
+      ai: "Análisis de sentimiento del chat en tiempo real, con integración opcional\
+        \ con OpenAI o Gemini."
   - id: semantic-search
     name: Búsqueda semántica con LLM local (RAG)
     summary: "Prototipo en Spring Boot que busca documentos por su significado y responde\
@@ -585,11 +585,11 @@ projects:
       - JavaScript
       - Google Gemini API
       - PWA
+    learnings:
+      - Aprendí cómo funcionan el análisis semántico con IA y la síntesis de voz (TTS).
     links:
       - label: GitHub
         url: https://github.com/adan291/waves
-    learnings:
-      - Aprendí cómo funcionan el análisis semántico con IA y la síntesis de voz (TTS).
     areas:
       - ai
     featured: true
@@ -611,14 +611,30 @@ projects:
       - FastAPI
       - pytest
       - Hypothesis
-    links:
-      - label: GitHub
-        url: https://github.com/adan291/mhub
     learnings:
       - "Algo pensado para un caso concreto puede generalizarse: con un núcleo comú\
         n, cada función nueva es un módulo más."
+    links:
+      - label: GitHub
+        url: https://github.com/adan291/mhub
     areas:
       - backend
+  - id: cryptoscope
+    name: CRYPTOSCOPE
+    summary: "TODO: describe CRYPTOSCOPE in one sentence"
+    problem: "TODO: what problem does it solve?"
+    solution: "TODO: how did you solve it?"
+    links:
+      - label: GitHub
+        url: https://github.com/adan291/CRYPTOSCOPE
+  - id: certificados
+    name: certificados
+    summary: Certificados
+    problem: "TODO: what problem does it solve?"
+    solution: "TODO: how did you solve it?"
+    links:
+      - label: GitHub
+        url: https://github.com/adan291/certificados
 evidence:
   - id: proofstack-quality
     category: technical
@@ -652,7 +668,8 @@ evidence:
     areas:
       - ai
       - devops
-  - category: technical
+  - id: ges-migration
+    category: technical
     title: Migración de un sistema legacy a API REST y cliente independiente (GES)
     context: "Gestión de Eventos era una aplicación de escritorio Java Swing con NeoDatis\
       \ ODB, difícil de evolucionar."
@@ -664,7 +681,6 @@ evidence:
     areas:
       - backend
       - architecture
-    id: ges-migration
   - id: event-platform-backend
     category: technical
     title: Backend de una plataforma interna de eventos en Serbatic
@@ -747,15 +763,15 @@ languages:
   - name: Francés
     level: Vocabulario suelto
 certifications:
-  - link:
-      url: https://github.com/adan291/certificados/blob/main/AD_Diploma%20Fundamentos%20de%20programaci%C3%B3n%20en%20Java.pdf
+  - title: Fundamentos de programación
+    link:
       label: AD_Diploma Fundamentos de programación en Java
-    title: Fundamentos de programación
+      url: https://github.com/adan291/certificados/blob/main/AD_Diploma%20Fundamentos%20de%20programaci%C3%B3n%20en%20Java.pdf
   - title: Diploma Desarrollo Aplicaciones Generación Informes Jasper Report
     link:
       label: DI_Diploma Desarrollo Aplicaciones Generación Informes Jasper Report.pdf
       url: https://github.com/adan291/certificados/blob/main/DI_Diploma%20Desarrollo%20Aplicaciones%20Generaci%C3%B3n%20Informes%20Jasper%20Report.pdf
   - title: Diploma Desarrollo Aplicaciones Interfaz Gráfica
     link:
-      url: https://github.com/adan291/certificados/blob/main/DI_Diploma%20Desarrollo%20Aplicaciones%20Interfaz%20Gr%C3%A1fica%20Java%20FX.pdf
       label: DI_Diploma Desarrollo Aplicaciones Interfaz Gráfica Java FX.pdf
+      url: https://github.com/adan291/certificados/blob/main/DI_Diploma%20Desarrollo%20Aplicaciones%20Interfaz%20Gr%C3%A1fica%20Java%20FX.pdf
