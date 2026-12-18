@@ -60,9 +60,21 @@ class ContentCommandsTest {
     }
 
     private Map<String, String> ollamaEnv() {
-        return Map.of("OLLAMA_HOST", "http://127.0.0.1:" + ollama.getAddress().getPort());
+        return Map.of("OLLAMA_HOST", "http://127.0.0.1:" + ollama.getAddress().getPort(), "PROOFSTACK_HOME", tmp.resolve("home").toString());
     }
 
+    @Test
+    void generateUsesTheStudioAiSettingsWhenThereIsNoProviderFlag() throws IOException {
+        ollamaAnswer = "{\"title\":\"Tomcat 10\",\"body\":\"Migre de Tomcat 9 a Tomcat 10.\",\"hashtags\":[\"java\"]}";
+        Path home = Files.createDirectories(tmp.resolve("home2"));
+        Files.writeString(home.resolve("ai.json"), "{\"protocol\":\"ollama\",\"baseUrl\":\"http://127.0.0.1:"
+                + ollama.getAddress().getPort() + "\",\"model\":\"test-model\"}");
+        // No OLLAMA_HOST: the only way to reach the fake server is through ai.json.
+        int code = run(Map.of("PROOFSTACK_HOME", home.toString()),
+                "generate", "linkedin-post", PROFILE, "--subject", "tomcat-jakarta-migration");
+        assertThat(code).as(err.toString()).isZero();
+        assertThat(out.toString()).contains("Tomcat 10");
+    }
     @Test
     void generatesLinkedInPostAndFlagsInventedNumbers() {
         ollamaAnswer = "{\"title\":\"Tomcat 10\",\"body\":\"Migré de Tomcat 9 a Tomcat 10 y bajé errores un 42%.\",\"hashtags\":[\"java\"]}";

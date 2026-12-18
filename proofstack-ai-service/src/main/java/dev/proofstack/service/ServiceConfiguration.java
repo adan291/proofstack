@@ -4,10 +4,16 @@ import dev.proofstack.adapter.in.rest.ApiExceptionHandler;
 import dev.proofstack.adapter.in.rest.AskController;
 import dev.proofstack.adapter.in.rest.RateLimitFilter;
 import dev.proofstack.adapter.yaml.YamlProfileSource;
+import dev.proofstack.adapter.out.llm.AiSettings;
+import dev.proofstack.adapter.out.llm.AiSettingsStore;
+import dev.proofstack.adapter.out.llm.LlmAssistants;
 import dev.proofstack.adapter.out.springai.ChatModelAnswerGenerator;
+import dev.proofstack.adapter.out.springai.SettingsAnswerGenerator;
 import dev.proofstack.adapter.out.springai.VectorStoreKnowledgeIndex;
 import dev.proofstack.core.application.AskService;
 import dev.proofstack.core.domain.Profile;
+import dev.proofstack.core.port.out.AnswerGenerator;
+import tools.jackson.databind.ObjectMapper;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
 import org.slf4j.Logger;
@@ -45,10 +51,34 @@ class ServiceConfiguration {
                 props.rag().documentPrefix(), props.rag().queryPrefix());
     }
 
+    /**
+     * Answers with the Spring AI chat model (Ollama) by default. With {@code proofstack.chat.source=settings}
+     * (PROOFSTACK_CHAT_SOURCE) it uses the shared AI settings instead (PROOFSTACK_AI_* variables or
+     * ~/.proofstack/ai.json), so any provider works without changing the build. Opt-in on purpose: the questions
+     * leave the machine only when the operator asks for it. Embeddings stay on Ollama either way.
+     */
     @Bean
-    AskService askService(Profile profile, VectorStoreKnowledgeIndex index, ChatModel chatModel,
+    AnswerGenerator answerGenerator(ChatModel chatModel, @Value("${proofstack.chat.source:spring-ai}") String source) {
+        if (!"settings".equalsIgnoreCase(source.strip())) {
+            return new ChatModelAnswerGenerator(chatModel);
+        }
+        AiSettings settings = configuredSettings(source);
+        log.info("Answering with {}", settings);
+        ObjectMapper json = new ObjectMapper();
+        return new SettingsAnswerGenerator(LlmAssistants.client(settings, json), json);
+    }
+
+    private static AiSettings configuredSettings(String source) {
+        var env = System.getenv();
+        return new AiSettingsStore(AiSettingsStore.file(env), env).resolve().orElseThrow(() -> new IllegalStateException(
+                "proofstack.chat.source=" + source + " but no AI settings were found. Set PROOFSTACK_AI_PROTOCOL, "
+                        + "PROOFSTACK_AI_BASE_URL and PROOFSTACK_AI_MODEL (and PROOFSTACK_AI_API_KEY if needed)."));
+    }
+
+    @Bean
+    AskService askService(Profile profile, VectorStoreKnowledgeIndex index, AnswerGenerator generator,
                           ProofstackProperties props) {
-        return new AskService(profile, index, new ChatModelAnswerGenerator(chatModel),
+        return new AskService(profile, index, generator,
                 new AskService.RetrievalPolicy(props.rag().topK(), props.rag().minScore()));
     }
 
@@ -63,7 +93,9 @@ class ServiceConfiguration {
 
     @Bean
     AskController askController(AskService askService, VectorStoreKnowledgeIndex index, MeterRegistry registry,
-                                @Value("${spring.ai.ollama.chat.model:unknown}") String model) {
+                                @Value("${spring.ai.ollama.chat.model:unknown}") String ollamaModel,
+                                @Value("${proofstack.chat.source:spring-ai}") String source) {
+        String model = "settings".equalsIgnoreCase(source.strip()) ? configuredSettings(source).model() : ollamaModel;
         return new AskController(new ObservedAskPortfolio(askService, registry),
                 new AskController.ServiceInfo(index::size, model));
     }

@@ -77,3 +77,8 @@ Escribir bien el resumen, los logros o las frases por área cuesta más que rell
 - Los mensajes de error de los proveedores llegan en el idioma del proveedor, dentro de una frase en español.
 - Cancelar una petición libera la interfaz al instante, pero el servidor no interrumpe la llamada en curso: hasta que termine o venza su tiempo de espera, otra petición recibe «ya hay una en curso».
 - Si un proveedor cambia su API, se corrige en una clase y un test. Si solo cambian el modelo o la URL, se corrige un preset.
+
+## Ampliación: una sola configuración
+
+- proofstack generate usa la configuración de IA cuando no se pasa `--provider`. Con `--provider` se mantiene el comportamiento anterior (`GEMINI_API_KEY`, `OLLAMA_HOST`). Si el proveedor configurado no es local y su host no está aceptado, el comando se niega y explica cómo aceptarlo.
+- El servicio de preguntas responde con Spring AI y Ollama por defecto. Con `PROOFSTACK_CHAT_SOURCE=settings` usa la misma configuración (en un servidor, mejor con variables `PROOFSTACK_AI_*`). Es opt-in porque las preguntas de los visitantes saldrían hacia el proveedor. Los embeddings siguen en Ollama.

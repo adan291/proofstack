@@ -73,6 +73,11 @@ public final class ChatModelAnswerGenerator implements AnswerGenerator {
         return new DraftAnswer(dto.answerable(), dto.answer(), dto.citations());
     }
 
+    /** The shared system prompt (with the {{language}} placeholder). */
+    static String promptTemplate() {
+        return resource("/prompts/ask-system.md");
+    }
+
     static String sources(List<KnowledgeChunk> context) {
         return context.stream()
                 .map(c -> "<source id=\"" + neutralize(c.id()) + "\" type=\"" + c.type().name().toLowerCase(Locale.ROOT)

@@ -42,6 +42,9 @@ management:
       application: proofstack-ai-service
 
 proofstack:
+  chat:
+    # spring-ai (default): the Ollama chat model above. settings: any provider through PROOFSTACK_AI_* (see ADR-017).
+    source: ${PROOFSTACK_CHAT_SOURCE:spring-ai}
   profile: ${PROOFSTACK_PROFILE:profiles/example/profile.yaml}
   requests-per-minute: ${PROOFSTACK_RATE_LIMIT:10}
   # All visitors together, and questions answered at once (a CPU-only Ollama handles one or two).

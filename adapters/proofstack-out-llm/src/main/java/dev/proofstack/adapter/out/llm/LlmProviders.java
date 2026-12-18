@@ -46,6 +46,12 @@ public final class LlmProviders {
         return create(provider, model, env, REQUEST_TIMEOUT);
     }
 
+    /** Uses the settings of the text assistant (ai.json, presets, environment), so every command shares one configuration. */
+    public static ContentGenerator create(AiSettings settings) {
+        ObjectMapper json = new ObjectMapper();
+        return new LlmContentGenerator(LlmAssistants.client(settings, json), new PromptLibrary(), json);
+    }
+
     static ContentGenerator create(Provider provider, String model, Map<String, String> env, Duration timeout) {
         ObjectMapper json = new ObjectMapper();
         HttpJson http = new HttpJson(HttpJson.defaultClient(), json, timeout);

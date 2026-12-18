@@ -7,7 +7,7 @@ import tools.jackson.databind.JsonNode;
  * Implementations translate transport problems into
  * {@link dev.proofstack.core.domain.content.ContentGenerationException.Kind#PROVIDER_UNAVAILABLE}.
  */
-interface LlmClient {
+public interface LlmClient {
 
     /** @return the raw text the model produced (expected to be JSON) */
     String completeJson(String systemPrompt, String userPrompt, JsonNode schema);

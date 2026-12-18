@@ -14,6 +14,8 @@ import java.util.stream.Collectors;
 
 import dev.proofstack.adapter.in.linkedin.LinkedInExportImporter;
 import dev.proofstack.adapter.yaml.YamlProfileSource;
+import dev.proofstack.adapter.out.llm.AiSettings;
+import dev.proofstack.adapter.out.llm.AiSettingsStore;
 import dev.proofstack.adapter.out.llm.LlmProviders;
 import dev.proofstack.adapter.out.web.ArchitectureThemeRenderer;
 import dev.proofstack.adapter.yaml.YamlProfileWriter;
@@ -27,6 +29,7 @@ import dev.proofstack.core.domain.content.GeneratedContent;
 import dev.proofstack.core.port.in.ImportProfileUseCase.ImportReport;
 import dev.proofstack.core.port.in.ValidationResult;
 import dev.proofstack.core.port.out.Artifact;
+import dev.proofstack.core.port.out.ContentGenerator;
 import dev.proofstack.core.port.out.ProfileWriter;
 import picocli.CommandLine;
 import picocli.CommandLine.Command;
@@ -321,7 +324,8 @@ public final class ProofstackCli implements Runnable {
     @Command(name = "generate",
             description = {"Draft content about a project or evidence with an LLM.",
                     "FORMAT: linkedin-post, readme, cv-bullets, video-script, evidence-draft, notebooklm-brief.",
-                    "Gemini reads the key from the GEMINI_API_KEY environment variable; Ollama uses OLLAMA_HOST."})
+                    "Without --provider it uses the AI settings of Studio (~/.proofstack/ai.json, any provider); if there are none, Ollama.",
+                    "With --provider, Gemini reads the key from GEMINI_API_KEY and Ollama uses OLLAMA_HOST."})
     static final class Generate implements Callable<Integer> {
 
         @ParentCommand
@@ -337,8 +341,8 @@ public final class ProofstackCli implements Runnable {
                 description = "Id of the project or evidence to write about")
         String subject;
 
-        @Option(names = {"-p", "--provider"}, defaultValue = "ollama", paramLabel = "NAME",
-                description = "ollama (local, default) or gemini")
+        @Option(names = {"-p", "--provider"}, paramLabel = "NAME",
+                description = "ollama or gemini. Default: the Studio AI settings, else ollama")
         String provider;
 
         @Option(names = {"-m", "--model"}, paramLabel = "MODEL",
@@ -357,6 +361,24 @@ public final class ProofstackCli implements Runnable {
         @Spec
         CommandLine.Model.CommandSpec spec;
 
+        /** Explicit --provider wins; otherwise the Studio AI settings; otherwise Ollama. Null after printing why not. */
+        private ContentGenerator generator(PrintWriter err) {
+            if (provider == null) {
+                var store = new AiSettingsStore(AiSettingsStore.file(parent.env), parent.env);
+                var settings = store.resolve();
+                if (settings.isPresent()) {
+                    AiSettings s = settings.get();
+                    if (!s.local() && !store.accepted(s.providerHost())) {
+                        err.println("The AI settings send the profile to " + s.providerHost()
+                                + ", which you have not accepted yet. Accept it once in Studio (AI settings), "
+                                + "use a local model, or pass --provider.");
+                        return null;
+                    }
+                    return LlmProviders.create(s);
+                }
+            }
+            return LlmProviders.create(LlmProviders.Provider.parse(provider == null ? "ollama" : provider), model, parent.env);
+        }
         @Override
         public Integer call() {
             PrintWriter stdout = spec.commandLine().getOut();
@@ -376,8 +398,11 @@ public final class ProofstackCli implements Runnable {
             }
 
             try {
-                LlmProviders.Provider llm = LlmProviders.Provider.parse(provider);
-                var service = new ContentService(new YamlProfileSource(), LlmProviders.create(llm, model, parent.env));
+                ContentGenerator generator = generator(err);
+                if (generator == null) {
+                    return INVALID;
+                }
+                var service = new ContentService(new YamlProfileSource(), generator);
                 GeneratedContent content = service.generate(profile, subject, contentFormat, language);
 
                 if (out == null) {

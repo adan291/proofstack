@@ -5,6 +5,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). L
 ## [Unreleased]
 
 ### Añadido
+- IA: generate usa la misma configuración que el asistente de Studio cuando no se pasa --provider (~/.proofstack/ai.json o PROOFSTACK_AI_*, con cualquier proveedor), y sigue pidiendo que aceptes antes un proveedor remoto. El servicio de preguntas (proofstack-ai-service) puede responder con esa misma configuración si se arranca con PROOFSTACK_CHAT_SOURCE=settings; por defecto sigue con Ollama. Los embeddings siguen siendo de Ollama.
 - `build --site-url`: la web lleva enlace canónico y etiquetas Open Graph, para que LinkedIn muestre una tarjeta con título, resumen e imagen. El despliegue calcula la dirección (o usa la variable `PROOFSTACK_SITE_URL`) y genera `preview.png` con Chrome.
 - Plantilla: en una copia hecha con *Use this template*, el primer push borra `profiles/adan`, así la copia empieza sin los datos del autor. No se ejecuta en el repositorio original ni en forks.
 - CI: si fallan los tests, guarda los informes de Surefire 7 días como artefacto.

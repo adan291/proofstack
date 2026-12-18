@@ -37,7 +37,8 @@ public final class LlmAssistants {
         }
     }
 
-    static LlmClient client(AiSettings settings, ObjectMapper json) {
+    /** The client for the resolved settings; lets other composition roots (the ask service) share one configuration. */
+    public static LlmClient client(AiSettings settings, ObjectMapper json) {
         HttpJson http = new HttpJson(HttpJson.defaultClient(), json, Duration.ofSeconds(settings.timeoutSeconds()));
         return switch (settings.protocol()) {
             case OPENAI -> new OpenAiClient(http, settings);

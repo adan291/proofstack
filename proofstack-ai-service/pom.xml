@@ -48,6 +48,10 @@
             <artifactId>proofstack-yaml</artifactId>
         </dependency>
         <dependency>
+            <groupId>dev.proofstack</groupId>
+            <artifactId>proofstack-out-llm</artifactId>
+        </dependency>
+        <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-webmvc</artifactId>
         </dependency>
