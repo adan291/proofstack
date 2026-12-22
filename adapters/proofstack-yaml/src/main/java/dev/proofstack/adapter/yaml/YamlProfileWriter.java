@@ -144,6 +144,8 @@ public final class YamlProfileWriter implements ProfileWriter {
         put(m, "links", links(p.links()));
         put(m, "areas", p.areas().stream().map(YamlProfileWriter::lower).toList());
         put(m, "evidence", p.evidenceIds());
+        if (!p.showcase().isEmpty()) m.put("showcase", new java.util.TreeMap<>(p.showcase()));
+        if (p.personal()) m.put("personal", true);
         if (p.featured()) {
             m.put("featured", true);
         }

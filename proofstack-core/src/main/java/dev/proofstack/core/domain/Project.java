@@ -24,7 +24,15 @@ public record Project(
         List<Area> areas,
         List<String> evidenceIds,
         boolean featured,
-        Map<Area, String> areaNotes) {
+        Map<Area, String> areaNotes,
+        boolean personal,
+        Map<String, String> showcase) {
+
+    public Project(String id, String name, String summary, String problem, String solution, List<String> techStack,
+                   List<String> learnings, List<Link> links, List<Area> areas, List<String> evidenceIds,
+                   boolean featured, Map<Area, String> areaNotes) {
+        this(id, name, summary, problem, solution, techStack, learnings, links, areas, evidenceIds, featured, areaNotes, false, Map.of());
+    }
 
     public Project {
         id = Checks.requireText(id, "id");
@@ -47,6 +55,13 @@ public record Project(
             });
         }
         areaNotes = Collections.unmodifiableMap(notes);
+        showcase = showcase == null ? Map.of() : Map.copyOf(showcase);
+        for (String value : showcase.values()) {
+            if (value.matches("(?is).*(?:-----BEGIN [A-Z ]*PRIVATE KEY|\\b(?:gh[pousr]_|github_pat_)[a-zA-Z0-9_]{20,}|\\b(?:authorization|cookie|password|api[_-]?key|access[_-]?token)[\"']?\\s*[:=]\\s*\\S+).*"))
+                throw new IllegalArgumentException("Remove credentials from project details");
+        }
+        if (showcase.containsKey("request") != showcase.containsKey("response"))
+            throw new IllegalArgumentException("Include both the example request and response");
     }
 
     /** A project the author has not marked as featured. */

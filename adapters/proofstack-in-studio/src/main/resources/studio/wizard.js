@@ -572,6 +572,8 @@ function showPublish() {
     }
     return li;
   }));
+  $('#publish-private').textContent = state.doc?.person?.phone
+    ? 'El teléfono quedaría en Git. Retíralo del perfil y usa PROOFSTACK_PHONE para la copia privada.' : '';
   const { owner, repo, profilePath } = state.setup;
   if (profilePath) $('#publish-profile').textContent = profilePath;
   document.querySelectorAll('[data-settings]').forEach((a) => {

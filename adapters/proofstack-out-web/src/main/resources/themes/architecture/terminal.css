@@ -1,0 +1,2 @@
+html{--radius:0;--sans:var(--mono)}html:not([data-color=light]){--bg:#081510;--surface:#10241b;--surface-2:#183026;--border:#39614c;--accent:#8effb4;--accent-2:#bbe4d4}
+body{background:var(--bg);font-family:var(--mono)}.hero__name:before{content:"> "}.card{border-style:dashed}.card--featured .card__title:before{content:"./"}

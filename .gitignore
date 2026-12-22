@@ -30,3 +30,6 @@ profiles/*/profile.setup.yaml
 profiles/adan-desde-cero/
 # Copias de seguridad de perfiles: no se publican
 *.bak
+
+/public-build/
+/private-cv/

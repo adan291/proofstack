@@ -120,3 +120,13 @@ h3 .org { font-weight: 600; color: var(--accent); }
 .other li { margin: 2pt 0; }
 .other .role { font-weight: 700; }
 .other .org { font-weight: 600; color: var(--accent); }
+
+@media print { .skills, .skills li, .langs { break-inside: avoid; } }
+
+.cv header:has(.cv-images) { display:flow-root; }
+.cv-images { float:right; margin:0 0 2mm 3mm; display:flex; gap:2mm; }
+.cv-images img { width:23mm; height:23mm; object-fit:cover; }
+.cv-images .portrait { border-radius:50%; }
+@media screen {
+  .cv header:has(.qr) .contact a[href^="https:"]::after { content:" (" attr(href) ")"; overflow-wrap:anywhere; }
+}

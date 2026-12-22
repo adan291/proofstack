@@ -42,7 +42,7 @@ public class ProofstackMcpServerApplication {
         if (!Files.isRegularFile(path)) {
             throw new IllegalArgumentException("profile not found: " + path.toAbsolutePath());
         }
-        return new YamlProfileSource().load(path);
+        return new YamlProfileSource().loadForIndex(path);
     }
 
     @Bean

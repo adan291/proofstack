@@ -73,13 +73,19 @@ public final class GitHubProjectSource implements ProjectSource {
 
     @Override
     public List<Project> fetchProjects(String account, boolean includeForks) {
+        return repositories(account, includeForks).stream().map(Repository::project).toList();
+    }
+
+    public record Repository(String id, Project project) {}
+
+    public List<Repository> repositories(String account, boolean includeForks) {
         if (account == null || !USER.matcher(account).matches()) {
             throw new ImportException("invalid GitHub username '" + account + "'", Kind.INVALID_INPUT);
         }
         List<JsonNode> repos = new ArrayList<>();
         URI next = api.resolve("/users/" + account + "/repos?type=owner&sort=pushed&per_page=100");
         for (int page = 0; next != null && page < MAX_PAGES; page++) {
-            HttpResponse<String> response = get(next);
+            HttpResponse<String> response = get(next, System.nanoTime() + Duration.ofSeconds(30).toNanos());
             check(response, account);
             JsonNode body = parse(response.body());
             if (!body.isArray()) {
@@ -90,15 +96,15 @@ public final class GitHubProjectSource implements ProjectSource {
         }
 
         Set<String> ids = new HashSet<>();
-        List<Project> projects = new ArrayList<>();
+        List<Repository> projects = new ArrayList<>();
         for (JsonNode repo : repos) {
-            if (repo.path("archived").asBoolean(false) || repo.path("disabled").asBoolean(false)) {
+            if (repo.path("private").asBoolean(false) || repo.path("archived").asBoolean(false) || repo.path("disabled").asBoolean(false)) {
                 continue;
             }
             if (repo.path("fork").asBoolean(false) && !includeForks) {
                 continue;
             }
-            projects.add(toProject(repo, ids));
+            projects.add(new Repository(repo.path("id").asString(""), toProject(repo, ids)));
         }
         return projects;
     }
@@ -134,6 +140,140 @@ public final class GitHubProjectSource implements ProjectSource {
                 List.copyOf(stack), List.of(), links, List.copyOf(areas), List.of());
     }
 
+    /** Read small, selected files at a fixed revision. Never run repository code. */
+    public record Inspection(String id, String revision, String intro, List<String> languages,
+                             List<String> files, List<String> signals, String release,
+                             String homepage, boolean fork, boolean partial) {
+        public Project enrich(Project original) {
+            var stack = new LinkedHashSet<>(original.techStack());
+            stack.addAll(languages);
+            var areas = new LinkedHashSet<>(original.areas());
+            stack.forEach(term -> AreaClassifier.match(term).ifPresent(areas::add));
+            String summary = original.summary();
+            if (summary.startsWith(TodoCounter.MARKER) && !intro.isBlank()) summary = intro;
+            return new Project(original.id(), original.name(), summary, original.problem(), original.solution(),
+                    List.copyOf(stack), original.learnings(), original.links(), List.copyOf(areas),
+                    original.evidenceIds(), original.featured(), original.areaNotes(), original.personal(), original.showcase());
+        }
+    }
+
+    private final Map<String, Inspection> revisions = new java.util.LinkedHashMap<>();
+
+    public Inspection inspect(String owner, String repo) {
+        if (!USER.matcher(owner).matches() || !repo.matches("[A-Za-z0-9._-]{1,100}") || repo.equals(".") || repo.equals(".."))
+            throw new ImportException("Invalid GitHub repository", Kind.INVALID_INPUT);
+        long deadline = System.nanoTime() + Duration.ofSeconds(45).toNanos();
+        String root = "/repos/" + owner + "/" + repo;
+        JsonNode metadata = required(deadline, root);
+        if (!metadata.path("private").isBoolean() || metadata.path("private").asBoolean())
+            throw new ImportException("Only public repositories can be inspected", Kind.INVALID_INPUT);
+        var head = required(deadline, root + "/commits/HEAD");
+        String sha = head.path("sha").asString("");
+        if (!sha.matches("[a-f0-9]{40,64}")) throw new ImportException("Invalid revision", Kind.UNAVAILABLE);
+        String id = metadata.path("id").asString("");
+        if (!id.matches("[0-9]+")) throw new ImportException("Invalid repository ID", Kind.UNAVAILABLE);
+        String key = root + "/" + id + "/" + sha;
+        String release = "";
+        if (metadata.has("releases_url")) {
+            var latest = optional(deadline, root + "/releases/latest");
+            release = latest.path("tag_name").asString("").replaceAll("\\p{Cntrl}", "");
+            if (release.length() > 120) release = "";
+        }
+        String homepage = metadata.path("homepage").asString("");
+        if (!homepage.startsWith("https://") || homepage.length() > 500 || homepage.matches("(?s).*\\p{Cntrl}.*"))
+            homepage = "";
+        boolean fork = metadata.path("fork").asBoolean(false);
+        synchronized (revisions) {
+            var previous = revisions.get(key);
+            if (previous != null) return new Inspection(id, sha, previous.intro(), previous.languages(),
+                    previous.files(), previous.signals(), release, homepage, fork, previous.partial());
+        }
+        var languages = required(deadline, root + "/languages").propertyNames().stream().sorted().toList();
+        var files = new LinkedHashSet<String>();
+        var signals = new LinkedHashSet<String>();
+        String intro = "";
+        int remaining = 6;
+        String treeId = head.path("commit").path("tree").path("sha").asString("");
+        boolean recursive = treeId.matches("[a-f0-9]{40,64}");
+        var listing = recursive ? required(deadline, root + "/git/trees/" + treeId + "?recursive=1")
+                : required(deadline, root + "/contents?ref=" + sha);
+        var entries = recursive ? listing.path("tree") : listing;
+        if (!entries.isArray()) throw new ImportException("Invalid repository listing", Kind.UNAVAILABLE);
+        boolean partial = listing.path("truncated").asBoolean(false);
+        var candidates = new ArrayList<JsonNode>();
+        for (var entry : entries) {
+            String name = entry.path(recursive ? "path" : "name").asString("");
+            if (!name.matches("[A-Za-z0-9._/-]{1,240}") || name.matches("(.*/)?\\.{1,2}(/.*)?")
+                    || name.contains("//") || name.startsWith("/")) continue;
+            String type = entry.path("type").asString("");
+            if (files.size() >= 80) { partial = true; break; }
+            if (type.equals("tree") || type.equals("dir")) {
+                if (name.matches("(.*/)?(docs|tests?|__tests__|screenshots)")) files.add(name + "/");
+                continue;
+            }
+            if (!(recursive ? type.equals("blob") : type.equals("file"))
+                    || "120000".equals(entry.path("mode").asString(""))) continue;
+            if (name.matches("(?i)(README(\\.md|\\.rst|\\.txt)?|(.*/)?(pom\\.xml|build\\.gradle(\\.kts)?|package\\.json))")) {
+                candidates.add(entry);
+            } else if (name.matches("(?i)(\\.github/workflows/[^/]+\\.ya?ml|(.*/)?(Dockerfile|(?:docker-)?compose\\.ya?ml|LICENSE(\\.md|\\.txt)?)|(.*/)?(screenshots|docs|demo)/.*\\.(png|webp|jpg|gif|mp4|webm))")) {
+                files.add(name);
+            }
+        }
+        String field = recursive ? "path" : "name";
+        candidates.sort(java.util.Comparator.comparingInt(e -> e.path(field).asString().split("/").length));
+        for (var entry : candidates) {
+            String name = entry.path(field).asString();
+            if (files.size() >= 96) { partial = true; break; }
+            files.add(name);
+            boolean readme = name.toLowerCase(Locale.ROOT).startsWith("readme");
+            if (entry.path("size").asLong(Long.MAX_VALUE) > 160_000 || remaining <= 0) {
+                partial = true;
+                continue;
+            }
+            remaining--;
+            var blob = required(deadline, root + "/contents/" + name + "?ref=" + sha);
+            if (blob.path("content").asString("").length() > 225_000) { partial = true; continue; }
+            if (!"base64".equals(blob.path("encoding").asString(""))) { partial = true; continue; }
+            String content;
+            try {
+                byte[] decoded = java.util.Base64.getMimeDecoder().decode(blob.path("content").asString(""));
+                if (decoded.length > 160_000) { partial = true; continue; }
+                content = new String(decoded, StandardCharsets.UTF_8);
+            } catch (IllegalArgumentException ex) { partial = true; continue; }
+            if (readme) {
+                intro = content.lines().map(String::strip).filter(s -> s.length() >= 30 && s.length() <= 300)
+                        .filter(s -> Character.isLetter(s.charAt(0)) && !s.matches(".*[<>\\[\\]].*")).findFirst().orElse("");
+            } else {
+                for (String token : List.of("spring-boot", "junit", "react", "typescript", "kotlin", "playwright",
+                        "postgresql", "mongodb", "hibernate", "kafka")) {
+                    if (Pattern.compile("(?i)\\b" + Pattern.quote(token) + "\\b").matcher(content).find())
+                        signals.add(name + " · " + token);
+                }
+            }
+        }
+        var result = new Inspection(id, sha, intro, languages, List.copyOf(files), List.copyOf(signals),
+                release, homepage, fork, partial);
+        synchronized (revisions) {
+            if (revisions.size() >= 24) revisions.remove(revisions.keySet().iterator().next());
+            revisions.put(key, result);
+        }
+        return result;
+    }
+
+    private JsonNode optional(long deadline, String path) {
+        var response = get(api.resolve(path), deadline);
+        if (response.statusCode() == 404) return json.createObjectNode();
+        check(response, path);
+        return parse(response.body());
+    }
+
+    private JsonNode required(long deadline, String path) {
+        var response = get(api.resolve(path), deadline);
+        if (response.statusCode() == 404) throw new ImportException("Not found: " + path, Kind.NOT_FOUND);
+        check(response, path);
+        return parse(response.body());
+    }
+
     static String uniqueId(String name, Set<String> used) {
         String base = name.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "-").replaceAll("^-+|-+$", "");
         if (base.isEmpty()) {
@@ -149,9 +289,15 @@ public final class GitHubProjectSource implements ProjectSource {
         return id;
     }
 
-    private HttpResponse<String> get(URI uri) {
+    private static Duration remaining(long deadline) {
+        long left = deadline - System.nanoTime();
+        if (left <= 0) throw new ImportException("GitHub request budget exhausted", Kind.UNAVAILABLE);
+        return Duration.ofNanos(Math.min(left, Duration.ofSeconds(30).toNanos()));
+    }
+
+    private HttpResponse<String> get(URI uri, long deadline) {
         HttpRequest.Builder request = HttpRequest.newBuilder(uri)
-                .timeout(Duration.ofSeconds(30))
+                .timeout(remaining(deadline))
                 .header("Accept", "application/vnd.github+json")
                 .header("X-GitHub-Api-Version", "2022-11-28")
                 .header("User-Agent", "proofstack")
@@ -160,7 +306,16 @@ public final class GitHubProjectSource implements ProjectSource {
             request.header("Authorization", "Bearer " + token);
         }
         try {
-            return http.send(request.build(), HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+            var handler = HttpResponse.BodyHandlers.limiting(
+                    HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8), 4L * 1024 * 1024);
+            var message = request.build();
+            var response = http.send(message, handler);
+            if (Set.of(502, 503, 504).contains(response.statusCode())
+                    && response.headers().firstValue("Retry-After").isEmpty()) {
+                Thread.sleep(400);
+                return http.send(request.timeout(remaining(deadline)).build(), handler);
+            }
+            return response;
         } catch (HttpTimeoutException e) {
             throw new ImportException("GitHub did not answer in time", Kind.UNAVAILABLE, e);
         } catch (IOException e) {

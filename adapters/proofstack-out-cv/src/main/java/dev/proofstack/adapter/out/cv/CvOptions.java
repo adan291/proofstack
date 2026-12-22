@@ -11,7 +11,11 @@ import dev.proofstack.core.domain.Area;
  * @param phone       phone number for the contact line, or {@code null}. Given at build time and never stored in the
  *                    profile, because the profile and the published site are public
  */
-public record CvOptions(Area focus, int maxProjects, JobOffer job, String phone) {
+public record CvOptions(Area focus, int maxProjects, JobOffer job, String phone, CvVariant variant) {
+
+    public CvOptions(Area focus, int maxProjects, JobOffer job, String phone) {
+        this(focus, maxProjects, job, phone, CvVariant.defaults());
+    }
 
     public static final int DEFAULT_MAX_PROJECTS = 5;
     private static final int LIMIT = 12;
@@ -22,7 +26,7 @@ public record CvOptions(Area focus, int maxProjects, JobOffer job, String phone)
         }
         phone = phone == null || phone.isBlank() ? null : phone.strip();
         if (phone != null && !phone.matches("\\+?[0-9][0-9 ().-]{5,19}")) {
-            throw new IllegalArgumentException("phone must contain only digits, spaces, +, -, . or parentheses: " + phone);
+            throw new IllegalArgumentException("phone must contain only digits, spaces, +, -, . or parentheses");
         }
     }
 

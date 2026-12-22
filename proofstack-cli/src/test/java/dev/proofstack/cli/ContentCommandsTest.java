@@ -56,7 +56,9 @@ class ContentCommandsTest {
     }
 
     private int run(Map<String, String> env, String... args) {
-        return ProofstackCli.run(args, new PrintWriter(out, true), new PrintWriter(err, true), env);
+        var isolated = new java.util.HashMap<>(env);
+        isolated.putIfAbsent("PROOFSTACK_HOME", tmp.resolve("home").toString());
+        return ProofstackCli.run(args, new PrintWriter(out, true), new PrintWriter(err, true), isolated);
     }
 
     private Map<String, String> ollamaEnv() {
@@ -115,7 +117,7 @@ class ContentCommandsTest {
         }
 
         int code = run(Map.of("OLLAMA_HOST", "127.0.0.1:" + closedPort),
-                "generate", "cv-bullets", PROFILE, "-s", "proofstack");
+                "generate", "cv-bullets", PROFILE, "-s", "proofstack", "--provider", "ollama");
 
         assertThat(code).isEqualTo(2);
         assertThat(out.toString()).isEmpty();

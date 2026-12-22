@@ -61,6 +61,10 @@ public final class ArchitectureThemeRenderer implements PortfolioRenderer {
     private final String script;
     private final URI assistantEndpoint;
     private final String cvHref;
+    private final boolean projectPages;
+    private final List<String> spotlight;
+    private final java.nio.file.Path media;
+    public enum Theme { architecture, minimal, bento, corporate, terminal, showcase }
     private final Map<String, String> alternates;
     private final URI siteUrl;
 
@@ -98,6 +102,32 @@ public final class ArchitectureThemeRenderer implements PortfolioRenderer {
      *                card; the image is {@value #PREVIEW_IMAGE} next to the page, made by whoever publishes the site.
      */
     public ArchitectureThemeRenderer(URI assistantBaseUrl, String cvHref, Map<String, String> alternates, URI siteUrl) {
+        this(assistantBaseUrl, cvHref, alternates, siteUrl, false);
+    }
+
+    public ArchitectureThemeRenderer(URI assistantBaseUrl, String cvHref, Map<String, String> alternates, URI siteUrl,
+                                     boolean projectPages) {
+        this(assistantBaseUrl, cvHref, alternates, siteUrl, projectPages, Theme.architecture);
+    }
+
+    public ArchitectureThemeRenderer(URI assistantBaseUrl, String cvHref, Map<String, String> alternates, URI siteUrl,
+                                     boolean projectPages, Theme theme) {
+        this(assistantBaseUrl, cvHref, alternates, siteUrl, projectPages, theme, null);
+    }
+
+    public ArchitectureThemeRenderer(URI assistantBaseUrl, String cvHref, Map<String, String> alternates, URI siteUrl,
+                                     boolean projectPages, Theme theme, java.nio.file.Path media) {
+        this(assistantBaseUrl, cvHref, alternates, siteUrl, projectPages, theme, media, List.of());
+    }
+
+    public ArchitectureThemeRenderer(URI assistantBaseUrl, String cvHref, Map<String, String> alternates, URI siteUrl,
+                                     boolean projectPages, Theme theme, java.nio.file.Path media, List<String> spotlight) {
+        this.spotlight = List.copyOf(spotlight);
+        if (spotlight.size() > 3 || spotlight.stream().distinct().count() != spotlight.size())
+            throw new IllegalArgumentException("Select up to three distinct featured projects");
+        if (media != null && !projectPages) throw new IllegalArgumentException("--media needs --project-pages");
+        this.media = media;
+        this.projectPages = projectPages;
         this.siteUrl = siteUrl == null ? null : siteUrl(siteUrl);
         this.alternates = validAlternates(alternates);
         this.assistantEndpoint = assistantBaseUrl == null ? null : askEndpoint(assistantBaseUrl);
@@ -109,23 +139,92 @@ public final class ArchitectureThemeRenderer implements PortfolioRenderer {
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
-        this.styles = text("styles.css");
+        this.styles = text("styles.css") + (theme == Theme.architecture ? "" : "\n" + text(theme.name() + ".css"));
         this.script = text("app.js");
     }
 
     @Override
     public List<Artifact> render(Profile profile) {
         PortfolioView view = toView(profile);
-        return List.of(
+        var files = new java.util.ArrayList<>(List.of(
                 new Artifact("index.html", index.execute(view)),
                 new Artifact("styles.css", styles),
-                new Artifact("app.js", script));
+                new Artifact("app.js", script)));
+        if (projectPages) {
+            var template = Mustache.compiler().escapeHTML(true).nullValue("").emptyStringIsFalse(true)
+                    .compile(text("project.mustache"));
+            var gallery = media == null ? Map.<String, List<ProjectMedia.Item>>of() :
+                    ProjectMedia.read(media, profile, files);
+            var pageNames = new java.util.HashSet<String>();
+            for (var project : profile.projects()) {
+                if (!pageNames.add(page(project).toLowerCase(Locale.ROOT))) throw new IllegalArgumentException("Duplicate project path");
+
+                var data = new java.util.HashMap<String,Object>();
+                data.put("p", project);
+                data.put("es", view.spanish());
+                data.putAll(project.showcase());
+                var items = gallery.getOrDefault(project.id(), List.of());
+                data.put("items", items);
+                if (siteUrl != null) items.stream().filter(item -> !item.video()).findFirst()
+                        .ifPresent(item -> data.put("image", siteUrl.resolve(item.path()).toString()));
+                data.put("related", profile.projects().stream().filter(other -> other != project)
+                        .filter(other -> other.techStack().stream().anyMatch(project.techStack()::contains))
+                        .limit(3).map(other -> new LinkView(other.name(), "../" + page(other))).toList());
+                data.put("person", view.person());
+                data.put("t", view.t());
+                data.put("lang", view.lang());
+                data.put("csp", view.csp());
+                data.put("evidence", project.evidenceIds().stream().map(profile::evidence).flatMap(Optional::stream).toList());
+                String path = page(project);
+                if (siteUrl != null) data.put("url", siteUrl.resolve(path).toString());
+                files.add(new Artifact(path, template.execute(data)));
+            }
+        }
+        return List.copyOf(files);
+    }
+
+    private static String page(Project p) {
+        if (!p.id().matches("[a-zA-Z0-9_-]+")) throw new IllegalArgumentException("Invalid project page id " + p.id());
+        return "projects/p-" + p.id() + ".html";
+    }
+
+    private static String family(String tech) {
+        String base = tech.strip().replaceFirst("\\s+v?[0-9]+(?:\\.[0-9]+)*$", "");
+        return switch (base.toLowerCase(Locale.ROOT)) {
+            case "nodejs" -> "Node.js";
+            case "k8s" -> "Kubernetes";
+            case "postgres" -> "PostgreSQL";
+            default -> base;
+        };
+    }
+
+    private static List<String> examples(Profile profile, List<String> ids) {
+        return ids.stream().map(profile::evidence).flatMap(Optional::stream)
+                .map(Evidence::title).distinct().toList();
+    }
+
+    private List<PortfolioView.Technology> technologies(Profile profile, List<AreaNode> nodes) {
+        var names = new java.util.TreeSet<String>(String.CASE_INSENSITIVE_ORDER);
+        profile.experience().forEach(e -> e.technologies().forEach(t -> names.add(family(t))));
+        profile.projects().forEach(p -> p.techStack().forEach(t -> names.add(family(t))));
+        profile.skills().forEach(s -> names.add(family(s.name())));
+        return names.stream().map(name -> {
+            var jobs = profile.experience().stream().filter(e -> e.technologies().stream().map(ArchitectureThemeRenderer::family).anyMatch(name::equalsIgnoreCase))
+                    .map(e -> new PortfolioView.TechSource(e.company() + " · " + e.role(), "#job-" + e.id(),
+                            false, examples(profile, e.evidenceIds()))).distinct().toList();
+            var projects = profile.projects().stream().filter(p -> p.techStack().stream().map(ArchitectureThemeRenderer::family).anyMatch(name::equalsIgnoreCase))
+                    .filter(p -> projectPages || mainArea(p, nodes) != null)
+                    .map(p -> new PortfolioView.TechSource(p.name(), projectPages ? page(p) : "#" + projectAnchor(mainArea(p, nodes), p),
+                            p.personal(), examples(profile, p.evidenceIds()))).toList();
+            return new PortfolioView.Technology(name, jobs, projects);
+        }).toList();
     }
 
     PortfolioView toView(Profile profile) {
         UiText t = UiText.forLanguage(profile.language());
         var p = profile.person();
-        LinkView cv = cvHref == null ? null : new LinkView(t.downloadCv(), cvHref);
+        LinkView cv = cvHref == null ? null : new LinkView(cvHref.endsWith(".html")
+                ? (profile.language().startsWith("es") ? "Ver CV" : "View CV") : t.downloadCv(), cvHref);
         PersonView person = new PersonView(p.name(), initials(p.name()), p.headline(), p.summary(), p.location(),
                 p.email(), links(p.links()), cv, p.phone(), p.phone() == null ? null : "tel:" + p.phone().replaceAll("[^+0-9]", ""),
                 p.contactMessage());
@@ -136,7 +235,7 @@ public final class ArchitectureThemeRenderer implements PortfolioRenderer {
                 .toList();
 
         List<ExperienceView> experience = profile.experience().stream()
-                .map(e -> new ExperienceView(e.role(), e.company(), e.location(), period(e.period(), t),
+                .map(e -> new ExperienceView(e.id(), e.role(), e.company(), e.location(), period(e.period(), t),
                         e.highlights(), e.technologies()))
                 .toList();
 
@@ -150,8 +249,14 @@ public final class ArchitectureThemeRenderer implements PortfolioRenderer {
         List<PortfolioView.AlternateView> languages = alternates.entrySet().stream()
                 .map(e -> new PortfolioView.AlternateView(e.getKey(), languageName(e.getKey()), e.getValue()))
                 .toList();
+        var top = spotlight.isEmpty() ? featured(profile).stream().limit(projectPages ? 3 : Long.MAX_VALUE).toList()
+                : spotlight.stream().map(id -> profile.projects().stream().filter(pr -> pr.id().equals(id)).findFirst()
+                        .orElseThrow(() -> new IllegalArgumentException("Unknown featured project: " + id)))
+                        .map(pr -> feature(pr, areaNodes)).toList();
         return new PortfolioView(profile.language(), t, csp, assistant, person, nodes, experience, education,
-                featured(profile), languages, currentRole(profile), certifications(profile, t), openGraph(profile),
+                top, technologies(profile, areaNodes),
+                projectPages ? profile.projects().stream().map(pr -> new LinkView(pr.name(), page(pr))).toList() : List.of(),
+                languages, currentRole(profile), certifications(profile, t), openGraph(profile),
                 profile.languages().stream()
                         .map(l -> new PortfolioView.SpokenLanguageView(l.name(), l.level() == null ? "" : l.level(),
                                 bars(languageStep(l.level()))))
@@ -362,11 +467,13 @@ public final class ArchitectureThemeRenderer implements PortfolioRenderer {
                     .toList();
         }
         List<AreaNode> nodes = ArchitectureMap.from(profile).nodes();
-        return chosen.stream()
-                .map(p -> new PortfolioView.FeaturedView(p.name(), p.summary(), links(p.links()),
-                        java.util.Optional.ofNullable(mainArea(p, nodes))
-                                .map(a -> "#" + projectAnchor(a, p)).orElse(null)))
-                .toList();
+        return chosen.stream().map(p -> feature(p, nodes)).toList();
+    }
+
+    private static PortfolioView.FeaturedView feature(Project p, List<AreaNode> nodes) {
+        return new PortfolioView.FeaturedView(p.name(), p.summary(), links(p.links()),
+                Optional.ofNullable(mainArea(p, nodes)).map(a -> "#" + projectAnchor(a, p)).orElse(null),
+                p.techStack().stream().limit(3).toList());
     }
 
     private static int weight(Project p, Profile profile) {

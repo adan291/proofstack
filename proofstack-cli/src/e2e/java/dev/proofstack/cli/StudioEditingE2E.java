@@ -43,10 +43,23 @@ class StudioEditingE2E extends StudioE2E {
     }
 
     @Test
+    void editorialWarningsAskForSourcesAndLeaveTheFileUntouched() throws IOException {
+        var before = file().replace("Split a monolith billing module into an event-driven service.",
+                "Responsable de mejorar el servicio un 30%.");
+        java.nio.file.Files.writeString(profile, before);
+        open();
+        page.locator("#editorial summary").click();
+        assertThat(page.locator("#advice")).containsText("qué cambió");
+        assertThat(page.locator("#advice")).containsText("fuente de «30%»");
+        assertThat(page.locator("#advice")).containsText("resultado puedes documentar");
+        assertThat(file()).isEqualTo(before);
+    }
+
+    @Test
     void ctrlSSaves() throws IOException {
         open();
 
-        page.getByLabel("Ubicación").fill("Madrid");
+        page.getByLabel("Ubicación", new Page.GetByLabelOptions().setExact(true)).fill("Madrid");
         page.keyboard().press("Control+S");
 
         assertThat(status()).hasText(Pattern.compile("^Guardado"));

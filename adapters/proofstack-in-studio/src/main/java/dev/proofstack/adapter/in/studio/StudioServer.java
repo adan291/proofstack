@@ -74,6 +74,151 @@ public final class StudioServer implements AutoCloseable {
     private final HttpServer server;
     private final ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor();
     private final StudioGuard guard;
+    private java.util.function.BiFunction<String, String, List<Artifact>> draftRenderer;
+    private final java.util.Map<String, List<Artifact>> previews = new java.util.LinkedHashMap<>();
+
+    public void enableDrafts(java.util.function.BiFunction<String, String, List<Artifact>> renderer) {
+        this.draftRenderer = renderer;
+    }
+
+    private java.util.function.BiFunction<String, String, ?> githubInspector;
+    private final java.util.concurrent.Semaphore inspecting = new java.util.concurrent.Semaphore(1);
+
+    public void enableInspection(java.util.function.BiFunction<String, String, ?> inspector) {
+        this.githubInspector = inspector;
+    }
+
+    private void inspectRepository(HttpExchange exchange) throws IOException {
+        var request = jsonBody(exchange);
+        if (request == null) return;
+        if (!inspecting.tryAcquire()) {
+            error(exchange, 429, "Ya hay un análisis en curso.");
+            return;
+        }
+        try {
+            var report = githubInspector.apply(request.path("owner").asString(""), request.path("repo").asString(""));
+            sendJson(exchange, 200, json.valueToTree(report));
+        } catch (ImportException ex) {
+            switch (ex.kind()) {
+                case INVALID_INPUT -> error(exchange, 400, "Elige un repositorio público válido.");
+                case NOT_FOUND -> error(exchange, 404, "No se encontró el repositorio o su revisión.");
+                case RATE_LIMITED -> error(exchange, 429, "GitHub ha limitado las consultas. Inténtalo más tarde.");
+                case UNAVAILABLE -> error(exchange, 502, "No se pudo consultar GitHub. Inténtalo de nuevo.");
+            }
+        } finally {
+            inspecting.release();
+        }
+    }
+
+    @FunctionalInterface
+    public interface JobReviewer {
+        List<?> review(String document, String markdown, String offer);
+    }
+
+    private JobReviewer reviewer;
+
+    public void enableJobReview(JobReviewer reviewer) {
+        this.reviewer = reviewer;
+    }
+
+    private StudioPrinter printer;
+    private final java.util.concurrent.Semaphore printing = new java.util.concurrent.Semaphore(1);
+
+    public void enablePrinting(StudioPrinter printer) {
+        this.printer = printer;
+    }
+
+    private void reviewPdf(HttpExchange exchange) throws IOException {
+        var request = jsonBody(exchange);
+        if (request == null) return;
+        List<Artifact> snapshot;
+        synchronized (previews) {
+            snapshot = previews.get(request.path("key").asString(""));
+        }
+        if (snapshot == null) {
+            error(exchange, 409, "La vista ha caducado. Actualiza el borrador.");
+            return;
+        }
+        if (!printing.tryAcquire()) {
+            error(exchange, 429, "Hay otra impresión en curso. Vuelve a intentarlo en unos segundos.");
+            return;
+        }
+        try {
+            StudioPrinter.Review review;
+            try {
+                review = printer.print(snapshot);
+            } catch (IOException ex) {
+                error(exchange, 503, "No se pudo revisar el PDF. Comprueba Chrome o Edge o usa Imprimir.");
+                return;
+            }
+            sendJson(exchange, 200, json.valueToTree(review));
+        } finally {
+            printing.release();
+        }
+    }
+
+    private void draft(HttpExchange exchange) throws IOException {
+        JsonNode request = jsonBody(exchange);
+        if (request == null) return;
+        try {
+            String options = request.path("options").asString("");
+            var artifacts = draftRenderer.apply(json.writeValueAsString(request.path("document")), options);
+            String key = java.util.UUID.randomUUID().toString();
+            synchronized (previews) {
+                if (previews.size() >= 6) previews.remove(previews.keySet().iterator().next());
+                previews.put(key, List.copyOf(artifacts));
+            }
+            var result = json.createObjectNode().put("key", key).put("url", "/preview/draft/" + key + "/");
+            String offer = request.path("offer").asString("");
+            if (reviewer != null && !offer.isBlank()) {
+                var md = artifacts.stream().filter(a -> a.relativePath().equals("cv/cv.md"))
+                        .map(Artifact::content).findFirst().orElse("");
+                try {
+                    var rows = reviewer.review(json.writeValueAsString(request.path("document")), md, offer);
+                    result.set("review", json.valueToTree(rows));
+                } catch (IllegalArgumentException ex) {
+                    result.put("offerError", "Revisa la oferta. Incluye requisitos concretos.");
+                }
+            }
+            var files = result.putArray("files");
+            artifacts.forEach(a -> files.add(a.relativePath()));
+            sendJson(exchange, 200, result);
+        } catch (ProfileValidationException ex) {
+            error(exchange, 422, "Revisa los campos del perfil");
+        } catch (IllegalArgumentException ex) {
+            error(exchange, 422, ex.getMessage());
+        }
+    }
+
+    private void previewDraft(HttpExchange exchange, String path) throws IOException {
+        var parts = path.split("/", 2);
+        if (parts.length == 2) {
+            List<Artifact> snapshot;
+            synchronized (previews) { snapshot = previews.getOrDefault(parts[0], List.of()); }
+            if (parts[1].equals("portfolio.zip") && !snapshot.isEmpty()) {
+                var bytes = new java.io.ByteArrayOutputStream();
+                try (var zip = new java.util.zip.ZipOutputStream(bytes)) {
+                    for (var artifact : snapshot) {
+                        var entry = new java.util.zip.ZipEntry(artifact.relativePath());
+                        entry.setTime(0L);
+                        zip.putNextEntry(entry);
+                        zip.write(artifact.bytes());
+                        zip.closeEntry();
+                    }
+                }
+                exchange.getResponseHeaders().set("Content-Disposition", "attachment; filename=portfolio.zip");
+                send(exchange, 200, "application/zip", bytes.toByteArray(), PREVIEW_CSP);
+                return;
+            }
+            for (var artifact : snapshot) {
+                if (artifact.relativePath().equals(parts[1])) {
+                    send(exchange, 200, contentType(parts[1]), artifact.bytes(), PREVIEW_CSP);
+                    return;
+                }
+            }
+        }
+        error(exchange, 404, "Preview expired");
+    }
     /** Documents served in this session, by version: the only acceptable bases for a merge (R3.1). */
     private final Map<String, String> served = java.util.Collections.synchronizedMap(
             new java.util.LinkedHashMap<>(32, 0.75f, false) {
@@ -181,6 +326,35 @@ public final class StudioServer implements AutoCloseable {
     }
 
     private void route(HttpExchange exchange, String method, String path) throws IOException {
+        if (path.equals("/api/github/inspect") && method.equals("POST") && githubInspector != null) {
+            inspectRepository(exchange);
+            return;
+        }
+        if (path.equals("/api/draft/word") && method.equals("POST")) {
+            var request = jsonBody(exchange);
+            if (request == null) return;
+            String content;
+            try {
+                content = DraftText.word(request.path("docx").asString(""));
+            } catch (IOException | javax.xml.stream.XMLStreamException | IllegalArgumentException e) {
+                error(exchange, 422, "No se pudo leer el DOCX. Prueba con un documento sencillo sin protección.");
+                return;
+            }
+            sendJson(exchange, 200, json.createObjectNode().put("text", content));
+            return;
+        }
+        if (path.equals("/api/draft/pdf") && method.equals("POST") && printer != null) {
+            reviewPdf(exchange);
+            return;
+        }
+        if (path.equals("/api/draft") && method.equals("POST") && draftRenderer != null) {
+            draft(exchange);
+            return;
+        }
+        if (path.startsWith("/preview/draft/") && method.equals("GET")) {
+            previewDraft(exchange, path.substring("/preview/draft/".length()));
+            return;
+        }
         if (path.equals("/api/setup") || path.equals("/api/linkedin/app") || path.equals("/api/github/ignore")
                 || path.equals("/api/github/unignore")) {
             if (imports == null) {

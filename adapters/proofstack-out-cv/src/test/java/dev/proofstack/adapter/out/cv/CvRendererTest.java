@@ -299,6 +299,39 @@ class CvRendererTest {
         assertThatThrownBy(() -> new CvOptions(null, 99)).isInstanceOf(IllegalArgumentException.class);
     }
 
+    @Test
+    void qrDecodesToTheVisibleLinkAndPhotoDoesNotEnterWord() throws Exception {
+        var props = new java.util.Properties();
+        props.setProperty("qr", "GitHub");
+        var data = new java.io.ByteArrayOutputStream();
+        javax.imageio.ImageIO.write(new java.awt.image.BufferedImage(80, 80, 1), "jpeg", data);
+        props.setProperty("photo", java.util.Base64.getEncoder().encodeToString(data.toByteArray()));
+        var renderer = new CvRenderer(new CvOptions(null, 3, null, null, CvVariant.from(props)));
+        var files = renderer.render(profileWith());
+        String html = content(files, "cv.html");
+        assertThat(html).contains("class=\"portrait\"", "class=\"qr\"", "https://github.com/example");
+        var png = html.split("class=\"qr\" src=\"data:image/png;base64,")[1].split("\"")[0];
+        var qr = javax.imageio.ImageIO.read(new java.io.ByteArrayInputStream(java.util.Base64.getDecoder().decode(png)));
+        var source = new com.google.zxing.RGBLuminanceSource(400, 400, qr.getRGB(0, 0, 400, 400, null, 0, 400));
+        var bitmap = new com.google.zxing.BinaryBitmap(new com.google.zxing.common.HybridBinarizer(source));
+        assertThat(new com.google.zxing.qrcode.QRCodeReader().decode(bitmap).getText()).isEqualTo("https://github.com/example");
+        assertThat(content(files, "cv.md")).doesNotContain("base64");
+    }
+
+    @Test
+    void checksLevelsOnlyForTheRequestedLanguageAndLocatesCompounds() {
+        var p = new Profile("es", person("Ana"), List.of(), List.of(), List.of(),
+                List.of(new Skill("Spring Boot", Area.BACKEND)), List.of(), List.of(),
+                List.of(new Language("Inglés", "B1"), new Language("Francés", "C1")), List.of());
+        var offer = JobOffer.parse("Obligatorio: English B2, francés B2, Spring Boot\nValorable: Kafka y k8s");
+        var fit = JobFit.of(p, offer);
+        assertThat(fit.gaps()).contains("english b2", "kafka", "kubernetes").doesNotContain("b2", "french b2");
+        assertThat(fit.matched()).contains("french b2", "spring boot");
+        var rows = fit.review(p, "## Idiomas\nFrancés (C1)\n## Habilidades\nSpring Boot", offer);
+        assertThat(rows).anyMatch(r -> r.term().equals("french b2") && r.location().equals("Idiomas · 2"));
+        assertThat(rows).anyMatch(r -> r.term().equals("english b2") && r.location().equals("No incluido"));
+    }
+
     // ------------------------------------------------------------------ fixtures
 
     private static String markdown(CvRenderer renderer, Profile profile) {

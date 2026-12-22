@@ -26,6 +26,8 @@ class JobOfferTest {
 
         assertThat(offer.terms()).containsKeys("c#", "c++", "node.js", "java17");
         assertThat(JobOffer.looksTechnical("node.js")).isTrue();
+        assertThat(JobOffer.looksTechnical("kafka")).isTrue();
+        assertThat(JobOffer.looksTechnical("kubernetes")).isTrue();
         assertThat(JobOffer.looksTechnical("backend")).isFalse();
     }
 
@@ -33,6 +35,13 @@ class JobOfferTest {
     void versionsYearsAndSalariesAreNotSkills() {
         assertThat(JobOffer.parse("Java 17+ desde 2024, 45000 euros, Kafka").terms())
                 .containsKeys("java", "kafka").doesNotContainKeys("17+", "2024", "45000");
+    }
+
+    @Test
+    void labelsExplicitRequirementsAndNormalizesAliases() {
+        var offer = JobOffer.parse("Requisitos obligatorios: SpringBoot y K8s\nValorable: Postgres y Kafka");
+        assertThat(offer.priorities()).containsEntry("kubernetes", "required").containsEntry("kafka", "preferred");
+        assertThat(offer.terms()).containsKeys("spring", "boot", "postgresql");
     }
 
     @Test

@@ -58,6 +58,21 @@ final class CvCommand implements Callable<Integer> {
                     + "Default: the PROOFSTACK_PHONE environment variable, if set.")
     String phone;
 
+    @Option(names = "--variant", paramLabel = "FILE", description = "UTF-8 CV variant properties")
+    Path variant;
+
+    @Option(names = "--pdf", description = "Print with local Chrome or Chromium")
+    boolean pdf;
+
+    @Option(names = "--audit", description = "Print and check PDF and Word against the selected CV")
+    boolean audit;
+
+    @Option(names = "--pages", description = "Audit with a target of 1 or 2 pages, without trimming")
+    Integer pages;
+
+    @Option(names = "--show-text", description = "Audit and display extracted text, including contact details")
+    boolean showText;
+
     @Spec
     CommandLine.Model.CommandSpec spec;
 
@@ -69,11 +84,26 @@ final class CvCommand implements Callable<Integer> {
             err.println("File not found: " + profile);
             return ProofstackCli.ERROR;
         }
+        if (phone != null && !phone.isBlank() && !spec.commandLine().getParseResult().hasMatchedOption("--out"))
+            out = Path.of("private-cv");
         CvOptions options;
         JobOffer offer;
         try {
+            if (pages != null && pages != 1 && pages != 2)
+                throw new IllegalArgumentException("--pages must be 1 or 2");
+            audit |= pages != null || showText;
             offer = readJob();
-            options = new CvOptions(parseFocus(), projects, offer, phone);
+            var prefs = CvPreferences.read(variant);
+            if (variant != null) {
+                if (!spec.commandLine().getParseResult().hasMatchedOption("--projects"))
+                    projects = Integer.parseInt(prefs.getProperty("projects", "5"));
+                if (focus == null) focus = prefs.getProperty("focus");
+            }
+            options = new CvOptions(parseFocus(), projects, offer, phone,
+                    dev.proofstack.adapter.out.cv.CvVariant.from(prefs));
+        } catch (UncheckedIOException e) {
+            err.println(e.getMessage());
+            return ProofstackCli.ERROR;
         } catch (IllegalArgumentException e) {
             err.println(e.getMessage());
             return ProofstackCli.INVALID;
@@ -86,10 +116,27 @@ final class CvCommand implements Callable<Integer> {
                     .build(profile, out);
             stdout.println("OK Built " + artifacts.size() + " files into " + out.toAbsolutePath().normalize());
             artifacts.stream().map(Artifact::relativePath).forEach(path -> stdout.println("  " + path));
+            if (pdf || audit) {
+                try {
+                    PdfPrinter.print(out);
+                    stdout.println("  cv.pdf");
+                    if (audit) {
+                        var report = CvAudit.read(Files.readAllBytes(out.resolve("cv.pdf")), artifacts, "", false);
+                        CvAudit.report(stdout, report, pages == null ? 2 : pages, showText);
+                    }
+                } catch (java.io.IOException e) {
+                    err.println("PDF: " + e.getMessage() + ". Open cv.html and print to PDF.");
+                    return ProofstackCli.ERROR;
+                }
+            }
             if (offer != null) {
                 JobFit fit = JobFit.of(loaded, offer);
+                String markdown = artifacts.stream().filter(a -> a.relativePath().equals("cv.md"))
+                        .map(Artifact::content).findFirst().orElse("");
+                stdout.println("Requisito | Prioridad inferida | Fuente | Estado | Propuesta | Sección y línea del CV");
+                fit.explain(loaded, markdown, offer).forEach(stdout::println);
                 stdout.println("Matches the posting: " + (fit.matched().isEmpty() ? "(none)" : String.join(", ", fit.matched())));
-                stdout.println("Posting asks, profile never says (review by hand, add only what is true): "
+                stdout.println("Posting asks, profile never says or level not confirmed (review by hand): "
                         + (fit.gaps().isEmpty() ? "(none)" : String.join(", ", fit.gaps())));
             }
             if (todos > 0) {
@@ -101,6 +148,9 @@ final class CvCommand implements Callable<Integer> {
             err.println("Invalid input (" + e.violations().size() + " problem"
                     + (e.violations().size() == 1 ? "" : "s") + "):");
             e.violations().stream().map(Violation::toString).forEach(v -> err.println("  - " + v));
+            return ProofstackCli.INVALID;
+        } catch (IllegalArgumentException e) {
+            err.println(e.getMessage());
             return ProofstackCli.INVALID;
         } catch (UncheckedIOException e) {
             err.println(e.getMessage());

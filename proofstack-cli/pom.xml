@@ -22,6 +22,12 @@
     </properties>
 
     <dependencies>
+        <!-- Read and rasterise only local PDFs printed from the generated CV. -->
+        <dependency>
+            <groupId>org.apache.pdfbox</groupId>
+            <artifactId>pdfbox</artifactId>
+            <version>3.0.8</version>
+        </dependency>
         <dependency>
             <groupId>dev.proofstack</groupId>
             <artifactId>proofstack-core</artifactId>

@@ -209,3 +209,34 @@ input[type="radio"] { width: auto; }
 .ai__list { margin: 0 0 .5rem; padding-left: 1.25rem; }
 .ai__ask { display: flex; gap: .5rem; }
 .ai__ask input { flex: 1; }
+
+#variants, #publication { margin: .75rem 0; overflow-wrap: anywhere; }
+#variants summary, #publication summary { cursor:pointer; font-weight:600; }
+#variants label { display:block; margin:.5rem 0; }
+#variants :is(input:not([type=checkbox]),textarea,select) { width:100%; min-width:0; }
+#variants fieldset { min-width:0; margin:.8rem 0; }
+.variant-actions, #draft-downloads:not([hidden]) { display:flex; gap:.6rem; flex-wrap:wrap; margin-bottom:.75rem; }
+#section-order > div { display:flex; gap:.35rem; align-items:center; }
+#section-order label { flex:1; }
+#section-order button { cursor:pointer; min-width:2rem; min-height:2rem; }
+#draft-note, #variants p { font-size:.875rem; }
+
+#pdf-review .variant-actions { justify-content: space-between; align-items: center; }
+#pdf-review pre { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 45vh; overflow: auto; }
+#pdf-review summary { cursor: pointer; padding-block: .5rem; }
+#review-images img { display: block; width: 100%; margin-top: 1rem; border: 1px solid var(--border); }
+
+#inspect-github select { width:100%; min-width:0; margin:.4rem 0; }
+#inspect-github { overflow-wrap:anywhere; }
+#inspect-result { max-height:24rem; overflow:auto; }
+
+#job-text { display:block; width:100%; margin-block:.5rem; }
+#job-rows { max-height:58vh; overflow:auto; overflow-wrap:anywhere; }
+#job-rows section { border-top:1px solid var(--border); padding-block:.8rem; }
+#job-rows :is(h3,p) { margin:.4rem 0; }
+#job-rows h3 { font-size:1rem; }
+
+#contact-policy { min-width:0; border:1px solid var(--border); }
+#contact-policy label { display:block; font-size:.9rem; }
+#public-options, #public-contact { overflow-wrap:anywhere; }
+#contact-policy > div { margin-block:.6rem; }

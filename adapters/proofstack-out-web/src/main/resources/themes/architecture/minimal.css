@@ -1,0 +1,4 @@
+body {background:var(--bg)} .fx-bg,.hero__avatar {display:none}
+.hero {grid-template-columns:1fr;gap:1rem}.hero__pitch{grid-column:1;border:0;padding:0}
+.hero,main,.footer{max-width:920px}.card{background:none;border:0;border-top:1px solid var(--border);border-radius:0;padding:1rem 0}
+.cards--featured{grid-template-columns:1fr}.hero__name{animation:none;color:var(--text);background:none;-webkit-text-fill-color:currentColor}

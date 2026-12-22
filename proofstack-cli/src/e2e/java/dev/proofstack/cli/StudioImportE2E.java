@@ -37,6 +37,18 @@ class StudioImportE2E extends StudioE2E {
                 os.write(body);
             }
         });
+        github.createContext("/repos/someone/coffee-bot", exchange -> {
+            String result = switch (exchange.getRequestURI().getPath().substring("/repos/someone/coffee-bot".length())) {
+                case "" -> "{\"private\":false,\"id\":123,\"fork\":true}";
+                case "/commits/HEAD" -> "{\"sha\":\"" + "a".repeat(40) + "\"}";
+                case "/languages" -> "{\"Java\":987,\"Kotlin\":10}";
+                case "/contents" -> "[{\"type\":\"file\",\"name\":\"Dockerfile\"}]";
+                default -> throw new AssertionError("Unexpected GitHub request");
+            };
+            byte[] data = result.getBytes(StandardCharsets.UTF_8);
+            exchange.sendResponseHeaders(200, data.length);
+            try (var stream = exchange.getResponseBody()) { stream.write(data); }
+        });
         github.start();
         studio.close();
         studio = StudioCommand.start(profile, 0, Map.of(
@@ -64,9 +76,16 @@ class StudioImportE2E extends StudioE2E {
         assertThat(file()).isEqualTo(before);
         button("Entendido").click();
         assertThat(status()).hasText(Pattern.compile("^Importado"));
+        page.locator("#inspect-github summary").click();
+        page.locator("#inspect-repo").selectOption("someone/coffee-bot");
+        page.locator("#inspect-start").click();
+        assertThat(page.locator("#inspect-result")).containsText("Dockerfile");
+        assertThat(page.locator("#inspect-result")).containsText("Kotlin");
+        assertThat(page.locator("#inspect-result")).containsText("Es un fork");
+        assertThat(file()).isEqualTo(before);
         button("Guardar Ctrl+S").click();
         assertThat(status()).hasText(Pattern.compile("^Guardado"));
-        assertThat(file()).contains("id: coffee-bot").contains("https://github.com/someone/coffee-bot");
+        assertThat(file()).doesNotContain("Kotlin", "Dockerfile").contains("id: coffee-bot").contains("https://github.com/someone/coffee-bot");
     }
 
     @Test

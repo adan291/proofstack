@@ -73,6 +73,41 @@ class StudioAccessibilityE2E extends StudioE2E {
                 java.util.regex.Pattern.compile("^Lo tuyo")))).isFocused();
     }
 
+    @Test
+    void publicThemesSupportKeyboardReflowAndReadableContrast() throws Exception {
+        open();
+        page.locator("#variants summary").first().click();
+        try (var site = context.newPage()) {
+            site.emulateMedia(new Page.EmulateMediaOptions().setReducedMotion(com.microsoft.playwright.options.ReducedMotion.REDUCE));
+            for (String theme : java.util.List.of("minimal","architecture","bento","showcase","terminal","corporate")) {
+                page.locator("#portfolio-theme").selectOption(theme);
+                assertThat(page.locator("#draft-site")).isVisible();
+                String address = page.locator("#draft-site").getAttribute("href").replace("portfolio.zip","index.html");
+                site.navigate(studio.url().resolve(address).toString());
+                site.keyboard().press("Tab");
+                assertThat(site.locator(".skip-link")).isFocused();
+                site.evaluate(axeSource());
+                for (String mode : java.util.List.of("dark","light","auto")) {
+                    site.locator("#color-mode").selectOption(mode);
+                    for (int width : new int[]{390,768,1440}) {
+                        site.setViewportSize(width, 900);
+                        assertThat(site.evaluate("document.documentElement.scrollWidth <= innerWidth"))
+                                .as("%s %s %s",theme,mode,width).isEqualTo(true);
+                    }
+                    if (!mode.equals("auto")) {
+                        var findings = site.evaluate("""
+                            async () => (await axe.run(document,{runOnly:['color-contrast']})).violations
+                             .flatMap(v => v.nodes.map(n => n.target.join(' ')))
+                            """);
+                        assertThat(findings.toString()).as("%s %s", theme, mode).isEqualTo("[]");
+                    }
+                }
+                site.evaluate("document.body.style.zoom='2'");
+                assertThat(site.evaluate("document.documentElement.scrollWidth <= innerWidth")).as(theme).isEqualTo(true);
+            }
+        }
+    }
+
     private static String axeSource() throws IOException {
         try (InputStream in = StudioAccessibilityE2E.class.getResourceAsStream(AXE)) {
             if (in == null) {

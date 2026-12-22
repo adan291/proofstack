@@ -24,6 +24,7 @@ public final class ProfileTexts {
         add(out, "$.person.summary", p.summary());
         add(out, "$.person.location", p.location());
         add(out, "$.person.email", p.email());
+        add(out, "$.person.contactMessage", p.contactMessage());
         links(out, "$.person.links", p.links());
         each(profile.skills(), (i, s) -> add(out, "$.skills[" + i + "].name", s.name()));
         each(profile.experience(), (i, e) -> {
@@ -48,6 +49,8 @@ public final class ProfileTexts {
             add(out, at + ".solution", pr.solution());
             all(out, at + ".techStack", pr.techStack());
             all(out, at + ".learnings", pr.learnings());
+            pr.showcase().forEach((key, value) -> add(out, at + ".showcase." + key, value));
+            pr.areaNotes().forEach((key, value) -> add(out, at + ".areaNotes." + key.name().toLowerCase(java.util.Locale.ROOT), value));
             links(out, at + ".links", pr.links());
         });
         each(profile.evidence(), (i, e) -> {
@@ -73,6 +76,17 @@ public final class ProfileTexts {
             link(out, at + ".link", c.link());
         });
         return List.copyOf(out);
+    }
+
+    public static boolean containsPhone(String value, String phone) {
+        if (phone == null) return false;
+        String digits = phone.replaceAll("\\D", "");
+        return digits.length() >= 6 && value.replaceAll("[ ().+-]", "").contains(digits);
+    }
+
+    public static void rejectRepeatedPhone(Profile projected, String phone) {
+        if (phone != null && of(projected).stream().anyMatch(t -> containsPhone(t.value(), phone)))
+            throw new IllegalArgumentException("A hidden phone number is repeated in another profile field");
     }
 
     private interface Indexed<T> {

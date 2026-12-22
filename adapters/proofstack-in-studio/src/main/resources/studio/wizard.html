@@ -137,15 +137,20 @@
         <a class="btn" href="/preview/site/" target="_blank" rel="noopener">Ver la web</a>
         <a class="btn" href="/preview/cv/" target="_blank" rel="noopener">Ver el CV</a>
       </p>
+      <h3>Preparar la entrega</h3>
+      <p>En Studio elige versión, tema y destacados. Revisa los datos públicos, comprueba el PDF y descarga el ZIP. Vuelve con el botón Asistente para publicar el perfil guardado.</p>
+      <a class="btn" href="/?entrega=1">Elegir diseño y revisar publicación</a>
+      <p id="publish-private" role="alert"></p>
       <h3>Publicar en GitHub Pages (la primera vez)</h3>
       <ol class="wizard__howto">
         <li><a data-settings="pages" target="_blank" rel="noopener noreferrer">Settings → Pages</a>: en <em>Source</em> elige <em>GitHub Actions</em>.</li>
         <li><a data-settings="variables/actions" target="_blank" rel="noopener noreferrer">Settings → Variables</a>: crea la variable de repositorio <code>PROOFSTACK_PROFILE</code> con el valor <code id="publish-profile">profiles/tu-nombre/profile.yaml</code>.</li>
         <li><a data-settings="actions" target="_blank" rel="noopener noreferrer">Settings → Actions → General</a>: marca <em>Allow GitHub Actions to create and approve pull requests</em>, para recibir tus repos nuevos cada lunes.</li>
         <li>En la terminal, desde la carpeta del repositorio:
-          <pre><code>git add -A
-git commit -m "Mi perfil"
-git push</code></pre>
+          <p>Ejecuta <code>proofstack doctor RUTA --public</code> sustituyendo RUTA por la del perfil. Comprueba también comentarios, datos privados y cualquier traducción antes de añadir a Git los archivos elegidos.</p>
+          <pre><code>git add -- RUTA
+git diff --cached</code></pre>
+          <p>Cuando hayas revisado cada cambio, haz el commit y envíalo a tu repositorio.</p>
           Tu web quedará en <code id="publish-url">https://&lt;usuario&gt;.github.io/&lt;repo&gt;/</code> en unos 3 minutos.</li>
       </ol>
     </section>

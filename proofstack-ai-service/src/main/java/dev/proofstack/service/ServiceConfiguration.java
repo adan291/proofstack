@@ -42,7 +42,7 @@ class ServiceConfiguration {
     Profile profile(ProofstackProperties props) {
         Objects.requireNonNull(props.profile(), "proofstack.profile (PROOFSTACK_PROFILE) must point to a profile.yaml");
         // An invalid profile throws here and the service refuses to start (R3.7).
-        return new YamlProfileSource().load(props.profile());
+        return new YamlProfileSource().loadForIndex(props.profile());
     }
 
     @Bean

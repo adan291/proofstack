@@ -16,12 +16,22 @@ public record PortfolioView(
         List<ExperienceView> experience,
         List<EducationView> education,
         List<FeaturedView> featured,
+        List<Technology> technologies,
+        List<LinkView> catalog,
         List<AlternateView> alternates,
         String currentRole,
         List<CertificationView> certifications,
         OpenGraphView og,
         List<SpokenLanguageView> spokenLanguages) {
     /** Link preview (Open Graph): only when the public address of the page is known. */
+    public record TechSource(String label, String url, boolean personal, List<String> examples) {}
+    public record Technology(String name, List<TechSource> jobs, List<TechSource> projects) {
+        public boolean declaredOnly() { return jobs.isEmpty() && projects.isEmpty(); }
+    }
+    public boolean hasTechnologies() { return !technologies.isEmpty(); }
+    public boolean hasCatalog() { return !catalog.isEmpty(); }
+    public boolean spanish() { return lang.startsWith("es"); }
+
     public record OpenGraphView(String url, String image, String title, String description, String locale) {
     }
     /**
@@ -79,7 +89,7 @@ public record PortfolioView(
      * A project shown without a click: its name, one short description and where to go next. The full card
      * (result, stack, evidence) lives in the area panel that {@code detailHref} points to, so nothing is repeated.
      */
-    public record FeaturedView(String name, String summary, List<LinkView> links, String detailHref) {
+    public record FeaturedView(String name, String summary, List<LinkView> links, String detailHref, List<String> stack) {
         public boolean hasLinks() {
             return !links.isEmpty();
         }
@@ -129,6 +139,14 @@ public record PortfolioView(
     public record PersonView(String name, String initials, String headline, String summary, String location,
                              String email, List<LinkView> links, LinkView cv, String phone, String phoneHref,
                              String contactMessage) {
+        public String intro() {
+            if (summary == null || summary.length() <= 210) return summary;
+            int end = summary.indexOf(". ");
+            if (end < 45 || end > 205) end = summary.lastIndexOf(' ', 200);
+            return end < 1 ? summary.substring(0, 200) + "…" : summary.substring(0, end + 1).strip();
+        }
+        public boolean longSummary() { return summary != null && !summary.equals(intro()); }
+
         public boolean hasLinks() {
             return !links.isEmpty() || email != null || cv != null || phone != null;
         }
@@ -209,7 +227,7 @@ public record PortfolioView(
     public record LabView(String name, String type, String description) {
     }
 
-    public record ExperienceView(String role, String company, String location, String period,
+    public record ExperienceView(String id, String role, String company, String location, String period,
                                  List<String> highlights, List<String> technologies) {
         public boolean hasHighlights() {
             return !highlights.isEmpty();

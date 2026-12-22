@@ -12,6 +12,8 @@ Cada fase de Proofstack empezó como un spec de Kiro con tres partes: requisitos
 | 6 · Plantilla pública | [`proofstack-template`](proofstack-template/requirements.md) |
 | 7 · Studio: editor local, CV en Word y PDF | [`proofstack-studio`](proofstack-studio/requirements.md) |
 
+Las fases 9 a 16 se documentan en [CV y portfolio](proofstack-cv-portfolio/requirements.md), con [diseño](proofstack-cv-portfolio/design.md) y [estado de las tareas](../plan-cv-portfolio.md).
+
 Tras la revisión de noviembre de 2026:
 
 | Tema | Spec |

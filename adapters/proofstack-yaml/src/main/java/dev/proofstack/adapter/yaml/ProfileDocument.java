@@ -39,7 +39,7 @@ record ProfileDocument(
 
     record ProjectDoc(String id, String name, String summary, String problem, String solution,
                       List<String> techStack, List<String> learnings, List<LinkDoc> links, List<String> areas,
-                      List<String> evidence, Boolean featured, java.util.Map<String, String> areaNotes) {
+                      List<String> evidence, Boolean featured, java.util.Map<String, String> areaNotes, Boolean personal, java.util.Map<String, String> showcase) {
     }
 
     record EvidenceDoc(String id, String category, String title, String context, String action, String result,

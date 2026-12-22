@@ -1,0 +1,2 @@
+html{--radius:22px}.card{padding:1.55rem}.card--featured:first-child{background:var(--surface-2)}
+@media(min-width:900px){.cards--featured{grid-template-columns:1.35fr 1fr}.card--featured:first-child{grid-row:span 2;justify-content:center}.card--featured:first-child .card__title{font-size:1.9rem}.card--featured:first-child .card__summary{display:block;font-size:1.1rem}}

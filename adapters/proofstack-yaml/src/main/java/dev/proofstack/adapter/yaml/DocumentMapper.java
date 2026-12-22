@@ -83,7 +83,7 @@ final class DocumentMapper {
     private Project project(ProjectDoc d) {
         return new Project(d.id(), d.name(), d.summary(), d.problem(), d.solution(), d.techStack(), d.learnings(),
                 links(d.links()), areas(d.areas()), d.evidence(), Boolean.TRUE.equals(d.featured()),
-                areaNotes(d.areaNotes()));
+                areaNotes(d.areaNotes()), Boolean.TRUE.equals(d.personal()), d.showcase());
     }
 
     private Evidence evidence(EvidenceDoc d) {

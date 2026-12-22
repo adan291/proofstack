@@ -48,7 +48,7 @@ import picocli.CommandLine.Spec;
 
         versionProvider = ProofstackCli.Version.class,
         description = "Portfolio-as-code for backend engineers.",
-        subcommands = {SetupCommand.class, InitCommand.class, ProofstackCli.Validate.class, DoctorCommand.class, ProofstackCli.Build.class, CvCommand.class, StudioCommand.class, ProofstackCli.Generate.class,
+        subcommands = {GitHubReview.class, SetupCommand.class, InitCommand.class, ProofstackCli.Validate.class, DoctorCommand.class, ProofstackCli.Build.class, CvCommand.class, StudioCommand.class, ProofstackCli.Generate.class,
                 ProofstackCli.Import.class})
 public final class ProofstackCli implements Runnable {
 
@@ -268,6 +268,30 @@ public final class ProofstackCli implements Runnable {
                 description = "Also publish the CV in <out>/cv/ and add a 'Download CV' link to the site")
         boolean withCv;
 
+        @Option(names = "--audit-cv", description = "Print, link and check the public PDF (requires --with-cv)")
+        boolean auditCv;
+
+        @Option(names = "--project-pages", description = "Generate a static detail page for each project")
+        boolean projectPages;
+
+        @Option(names = "--featured", split = ",", paramLabel = "IDS", description = "Up to three project IDs, in display order")
+        List<String> featured = new java.util.ArrayList<>();
+
+        @Option(names = "--media", paramLabel = "DIR", description = "Local gallery.tsv and approved project media")
+        Path media;
+
+        @Option(names = "--cv-variant", description = "Public CV preferences for --with-cv")
+        Path cvVariant;
+
+        @Option(names = "--theme", defaultValue = "architecture", description = "Portfolio theme: ${COMPLETION-CANDIDATES}")
+        ArchitectureThemeRenderer.Theme theme;
+
+        @Option(names = "--hide-web", split = ",", description = "Omit contact fields from website: ${COMPLETION-CANDIDATES}")
+        java.util.Set<ContactPolicy.Field> hideWeb = new java.util.HashSet<>();
+
+        @Option(names = "--hide-cv", split = ",", description = "Omit contact fields from public CV: ${COMPLETION-CANDIDATES}")
+        java.util.Set<ContactPolicy.Field> hideCv = new java.util.HashSet<>();
+
         @Option(names = "--cv-link", paramLabel = "PATH", defaultValue = "cv/cv.html",
                 description = "Relative target of the CV link (default: ${DEFAULT-VALUE}; e.g. cv/cv.pdf when a PDF is added later)")
         String cvLink;
@@ -293,7 +317,22 @@ public final class ProofstackCli implements Runnable {
             }
             PortfolioService service;
             try {
-                service = withCv ? portfolioWithCv(assistantUrl, cvLink, alternates, siteUrl) : portfolio(assistantUrl, alternates, siteUrl);
+                if (auditCv) {
+                    if (!withCv) throw new IllegalArgumentException("--audit-cv needs --with-cv");
+                    if (spec.commandLine().getParseResult().hasMatchedOption("--cv-link") && !"cv/cv.pdf".equals(cvLink))
+                        throw new IllegalArgumentException("--audit-cv links to cv/cv.pdf");
+                    cvLink = "cv/cv.pdf";
+                }
+                var web = ContactPolicy.filter(new ArchitectureThemeRenderer(assistantUrl, withCv ? cvLink : null,
+                        alternates, siteUrl, projectPages, theme, media, featured), hideWeb);
+                if (!withCv && cvVariant != null) throw new IllegalArgumentException("--cv-variant needs --with-cv");
+                var prefs = CvPreferences.read(cvVariant);
+                var renderer = withCv ? new SiteWithCvRenderer(web, ContactPolicy.filter(
+                        new dev.proofstack.adapter.out.cv.CvRenderer(CvPreferences.options(prefs)), hideCv)) : web;
+                service = new PortfolioService(new YamlProfileSource(), renderer, new FileSystemArtifactSink());
+            } catch (java.io.UncheckedIOException e) {
+                err.println(e.getMessage());
+                return ERROR;
             } catch (IllegalArgumentException e) {
                 err.println(e.getMessage());
                 return INVALID;
@@ -302,6 +341,17 @@ public final class ProofstackCli implements Runnable {
                 List<Artifact> artifacts = service.build(profile, out);
                 stdout.println("OK Built " + artifacts.size() + " files into " + out.toAbsolutePath().normalize());
                 artifacts.forEach(a -> stdout.println("  " + a.relativePath()));
+                if (auditCv) {
+                    try {
+                        var dir = out.resolve("cv");
+                        PdfPrinter.print(dir);
+                        var review = CvAudit.read(Files.readAllBytes(dir.resolve("cv.pdf")), artifacts, "cv/", false);
+                        CvAudit.report(stdout, review, 2, false);
+                    } catch (IOException e) {
+                        err.println("PDF: " + e.getMessage());
+                        return ERROR;
+                    }
+                }
                 // The site shows the profile as it is; doctor is the gate, but say so before anyone publishes it.
                 int todos = dev.proofstack.core.domain.TodoCounter.count(new YamlProfileSource().load(profile));
                 if (todos > 0) {
@@ -309,6 +359,9 @@ public final class ProofstackCli implements Runnable {
                             + " in the site. Run 'proofstack doctor " + profile + "' before publishing.");
                 }
                 return OK;
+            } catch (IllegalArgumentException e) {
+                err.println(e.getMessage());
+                return INVALID;
             } catch (ProfileValidationException e) {
                 printViolations(e.violations(), err);
                 return INVALID;
@@ -468,6 +521,10 @@ public final class ProofstackCli implements Runnable {
             @Option(names = "--include-forks", description = "Also import forks")
             boolean includeForks;
 
+            @Option(names = "--analyze", split = ",", paramLabel = "NAMES",
+                    description = "Inspect selected public repositories only, e.g. --analyze api,frontend")
+            java.util.Set<String> analyze = new java.util.LinkedHashSet<>();
+
             @Option(names = "--force", description = "Overwrite --out if it exists")
             boolean force;
 
@@ -482,10 +539,29 @@ public final class ProofstackCli implements Runnable {
                     return missing(profile, err);
                 }
                 try {
+                    var github = dev.proofstack.adapter.in.github.GitHubProjectSource.fromEnvironment(importCommand.parent.env);
+                    var listed = GitHubIgnore.filtered(github, GitHubIgnore.fileFor(profile));
                     var service = new dev.proofstack.core.application.ProjectMergeService(new YamlProfileSource(),
-                            GitHubIgnore.filtered(dev.proofstack.adapter.in.github.GitHubProjectSource.fromEnvironment(
-                                    importCommand.parent.env), GitHubIgnore.fileFor(profile)),
-                            new YamlProfileWriter());
+                            (account, forks) -> {
+                                var repos = listed.fetchProjects(account, forks);
+                                if (analyze.isEmpty()) return repos;
+                                var missing = new java.util.LinkedHashSet<>(analyze);
+                                repos.forEach(p -> missing.remove(p.name()));
+                                if (!missing.isEmpty()) throw new IllegalArgumentException("Unavailable or ignored: " + missing);
+                                return repos.stream().filter(p -> analyze.contains(p.name())).map(p -> {
+                                    var report = github.inspect(account, p.name());
+                                    stdout.println(p.name() + " id=" + report.id() + " revision=" + report.revision());
+                                    stdout.println("  https://github.com/" + account + "/" + p.name() + "/tree/" + report.revision());
+                                    if (report.fork()) stdout.println("  Fork: review your own contribution");
+                                    if (report.partial()) stdout.println("  Partial inspection: file or size limit");
+                                    if (!report.release().isBlank()) stdout.println("  Latest release: " + report.release());
+                                    if (!report.homepage().isBlank()) stdout.println("  Homepage: " + report.homepage());
+                                    stdout.println("  Languages: " + report.languages());
+                                    stdout.println("  Files: " + report.files());
+                                    stdout.println("  Manifest matches (review): " + report.signals());
+                                    return report.enrich(p);
+                                }).toList();
+                            }, new YamlProfileWriter());
                     var report = service.merge(profile, user, includeForks, out, force);
                     stdout.println("OK Added " + report.added().size() + " project(s) from github.com/" + user
                             + " into " + out.toAbsolutePath().normalize());

@@ -279,6 +279,12 @@ git push</code></pre>
 
   <section aria-labelledby="recetas">
     <h2 id="recetas">Recetas</h2>
+    <h3>Preparar dos versiones y descargar la web</h3>
+    <p>En Studio abre <strong>Diseño y versiones del CV</strong>. Elige Backend o Resumido y pulsa Duplicar. Puedes mover secciones con las flechas, elegir empleos y proyectos y comparar los cambios. Descarga el archivo de preferencias para volver a abrirlo después.</p>
+    <p>Elige el tema y hasta tres proyectos de portada. En <strong>Revisar publicación</strong> comprueba el contacto y los archivos. Pulsa <strong>Web y CV (ZIP)</strong> para descargar una copia del borrador. Extrae el ZIP y abre <code>index.html</code>. Para un PDF usa <strong>Imprimir / PDF</strong> en A4 sin cabeceras.</p>
+    <p>El ZIP omite el campo de teléfono. Si lo escribes en el YAML, seguirá visible en el repositorio. Usa <code>--phone</code> solo en la copia privada.</p>
+    <pre><code>./proofstack cv profiles/tu-nombre/profile.yaml --variant variants/brief.properties --out private-cv/breve --pdf</code></pre>
+
     <p>Lo que harás a menudo, en orden, de principio a fin.</p>
 
     <article class="recipe">
@@ -305,8 +311,8 @@ git push                                               <span class="c"># la web 
     <article class="recipe">
       <h3>Un CV con tu teléfono, solo para enviarlo</h3>
       <p>El teléfono no se guarda en el perfil, porque el repositorio y la web son públicos. Se pasa al generar el CV:</p>
-      <pre><code>./proofstack cv profiles/tu-nombre/profile.yaml --out dist/cv-privado --phone "600 11 22 33"</code></pre>
-      <p>Para no escribirlo cada vez, guárdalo en la variable <code>PROOFSTACK_PHONE</code> de tu usuario (en PowerShell: <code>[Environment]::SetEnvironmentVariable("PROOFSTACK_PHONE", "600 11 22 33", "User")</code> y abre otra terminal). El CV publicado en la web nunca lo lleva. No compartas la carpeta <code>dist/cv-privado</code> en el repositorio: <code>dist/</code> ya está en <code>.gitignore</code>.</p>
+      <pre><code>./proofstack cv profiles/tu-nombre/profile.yaml --out private-cv --phone "600 11 22 33"</code></pre>
+      <p>Para no escribirlo cada vez, guárdalo en la variable <code>PROOFSTACK_PHONE</code> de tu usuario (en PowerShell: <code>[Environment]::SetEnvironmentVariable("PROOFSTACK_PHONE", "600 11 22 33", "User")</code> y abre otra terminal). El CV publicado en la web nunca lo lleva. No compartas la carpeta <code>private-cv</code> en el repositorio: <code>dist/</code> ya está en <code>.gitignore</code>.</p>
     </article>
 
     <article class="recipe">

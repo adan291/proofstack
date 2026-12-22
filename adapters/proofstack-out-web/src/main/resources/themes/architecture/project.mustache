@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="{{lang}}"><head>
+  <link rel="icon" href="data:,">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="{{csp}}">
+<title>{{p.name}} · {{person.name}}</title>
+<meta name="description" content="{{p.summary}}">
+<meta property="og:title" content="{{p.name}}">
+<meta property="og:description" content="{{p.summary}}">
+{{#url}}<link rel="canonical" href="{{.}}"><meta property="og:url" content="{{.}}">{{/url}}
+{{#image}}<meta property="og:image" content="{{.}}">{{/image}}
+<link rel="stylesheet" href="../styles.css"></head>
+<body><main class="project-page">
+<a href="../index.html#catalog">← {{person.name}}</a>
+<h1>{{p.name}}</h1><p>{{p.summary}}</p>
+<dl class="project-facts">
+{{#status}}<dt>{{#es}}Estado{{/es}}{{^es}}Status{{/es}}</dt><dd>{{.}}</dd>{{/status}}
+{{#kind}}<dt>{{#es}}Tipo{{/es}}{{^es}}Type{{/es}}</dt><dd>{{.}}</dd>{{/kind}}
+{{#authorship}}<dt>{{#es}}Autoría{{/es}}{{^es}}Team and authorship{{/es}}</dt><dd>{{.}}</dd>{{/authorship}}
+</dl>
+{{#contribution}}<h2>{{#es}}Mi aportación{{/es}}{{^es}}My contribution{{/es}}</h2><p>{{.}}</p>{{/contribution}}
+<ul class="chips">{{#p.techStack}}<li class="chip">{{.}}</li>{{/p.techStack}}</ul>
+{{#items}}
+<figure>
+{{#video}}<video controls preload="none" aria-label="{{alt}}" src="../{{path}}"></video>{{/video}}
+{{#gif}}<details><summary>{{#es}}Mostrar u ocultar animación{{/es}}{{^es}}Show or hide animation{{/es}}</summary><img loading="lazy" src="../{{path}}" alt="{{alt}}"></details>{{/gif}}
+{{^video}}{{^gif}}<img loading="lazy" src="../{{path}}" alt="{{alt}}">{{/gif}}{{/video}}
+<figcaption>{{alt}}</figcaption>
+</figure>
+{{/items}}
+{{#p.problem}}<h2>{{t.problem}}</h2><p>{{.}}</p>{{/p.problem}}
+{{#p.solution}}<h2>{{t.solution}}</h2><p>{{.}}</p>{{/p.solution}}
+{{#decision}}<h2>{{#es}}Decisión técnica{{/es}}{{^es}}Design decision{{/es}}</h2><p>{{.}}</p>{{/decision}}
+{{#request}}<h2>{{#es}}Solicitud de ejemplo{{/es}}{{^es}}Example request{{/es}}</h2><pre><code>{{.}}</code></pre>{{/request}}
+{{#response}}<h2>{{#es}}Respuesta de ejemplo{{/es}}{{^es}}Example response{{/es}}</h2><pre><code>{{.}}</code></pre>{{/response}}
+{{#evidence}}<article class="card"><h2>{{title}}</h2>
+<p>{{context}}</p><p>{{action}}</p><p>{{result}}</p>
+{{#link}}<a href="{{url}}" rel="noopener noreferrer">{{label}}</a>{{/link}}</article>{{/evidence}}
+{{#p.learnings}}<p><strong>{{t.learnings}}</strong> {{.}}</p>{{/p.learnings}}
+<ul class="card__links">{{#p.links}}<li><a href="{{url}}" rel="noopener noreferrer">{{label}}</a></li>{{/p.links}}</ul>
+<ul class="chips">{{#related}}<li><a class="chip" href="{{url}}">{{label}}</a></li>{{/related}}</ul>
+</main><script src="../app.js" defer></script></body></html>

@@ -43,8 +43,115 @@
     <section class="issues" aria-labelledby="issues-title">
       <h2 id="issues-title" class="side__title">Antes de publicar</h2>
       <p id="issues-count" class="issues__count"></p>
+      <details id="job-review">
+        <summary>Comparar con una oferta</summary>
+        <label>Requisitos del puesto<textarea id="job-text" rows="5" maxlength="100000"></textarea></label>
+        <p>La comparación se hace en este equipo. La oferta no se guarda en el perfil. Puedes revisar prioridades y elegir qué proyectos destacar en esta versión.</p>
+        <button type="button" class="btn" id="job-check">Comparar con el CV</button>
+        <button type="button" class="btn" id="job-clear">Descartar oferta</button>
+        <p id="job-status" role="status"></p>
+        <div id="job-rows"></div>
+      </details>
+      <details id="editorial">
+        <summary>Revisar contenido del CV</summary>
+        <p>Sugerencias de redacción. No impiden publicar.</p>
+        <ul id="advice"></ul>
+      </details>
+      <details id="inspect-github">
+        <summary>Analizar un proyecto de GitHub</summary>
+        <p>Consulta solo el repositorio público elegido. El análisis no cambia el perfil ni ejecuta código.</p>
+        <label>Repositorio del borrador <select id="inspect-repo"></select></label>
+        <button type="button" class="btn" id="inspect-start">Analizar repositorio</button>
+        <p role="status" id="inspect-status"></p>
+        <div id="inspect-result"></div>
+      </details>
+      <details id="publication">
+        <summary>Revisar publicación</summary>
+        <p>El YAML del repositorio incluye todo lo guardado. Para un teléfono privado usa --phone fuera del perfil. Pages oculta el campo de teléfono en la web y el CV.</p>
+        <p id="public-contact"></p>
+        <fieldset id="contact-policy"><legend>Ocultar en la exportación local</legend>
+          <p>El teléfono siempre se omite. Estos filtros no borran datos del YAML.</p>
+          <div id="hide-web"></div><div id="hide-cv"></div>
+          <p id="public-options"></p>
+        </fieldset>
+        <p id="public-changes"></p>
+        <details><summary>Archivos del ZIP local</summary><ul id="manifest"></ul></details>
+        <p>Pages añade el PDF, la imagen social, la guía y los idiomas configurados. La versión publicada depende de la configuración del repositorio.</p>
+
+        <details><summary>Enlaces del perfil</summary><ul id="public-links"></ul></details>
+      </details>
       <ul id="issues" class="issues__list"></ul>
     </section>
+    <details id="variants">
+      <summary>Diseño y versiones del CV</summary>
+      <label>Versión <select id="version-list"></select></label>
+      <div class="variant-actions">
+        <button type="button" class="btn" id="copy-version">Duplicar</button>
+        <button type="button" class="btn" id="rename-version">Renombrar</button>
+        <button type="button" class="btn" id="undo-version">Deshacer</button>
+        <button type="button" class="btn" id="redo-version">Rehacer</button>
+      </div>
+      <label>Tema del portfolio <select id="portfolio-theme"><option>architecture</option><option>minimal</option><option>bento</option><option>corporate</option><option>terminal</option><option>showcase</option></select></label>
+      <fieldset><legend>Portada del portfolio</legend>
+        <p>Selecciona hasta tres proyectos en el orden de lectura o deja la selección automática.</p>
+        <div id="top-projects"></div>
+        <details id="suggest-featured">
+          <summary>Sugerencias para la portada</summary>
+          <p>Se priorizan el área preferente del CV, tu aportación y los resultados documentados. También se tienen en cuenta la documentación y las demos. Solo cambia la portada si eliges un proyecto.</p>
+          <ol id="featured-list"></ol>
+          <p id="featured-note" role="status"></p>
+        </details>
+      </fieldset>
+      <label>Diseño de impresión <select id="cv-style"><option>developer</option><option>classic</option><option>modern</option><option>minimal</option><option>junior</option><option>executive</option></select></label>
+      <details id="reuse-text">
+        <summary>Recuperar texto de Word o Markdown</summary>
+        <p>Selecciona un fragmento del borrador y decide dónde usarlo. Se importa texto plano. Revisa los saltos y elimina marcas de formato o datos privados.</p>
+        <label>Documento local <input type="file" id="reuse-file" accept=".docx,.md,.markdown"></label>
+        <p role="status" id="reuse-status"></p>
+        <label>Texto revisable<textarea id="reuse-preview" rows="8"></textarea></label>
+        <button type="button" class="btn" id="reuse-headline">Usar selección como titular</button>
+        <button type="button" class="btn" id="reuse-summary">Usar selección como resumen</button>
+        <button type="button" class="btn" id="reuse-clear">Descartar texto</button>
+      </details>
+      <label>Titular alternativo <input id="cv-headline"></label>
+      <label>Resumen alternativo <textarea id="cv-summary" rows="3"></textarea></label>
+      <label>Proyectos (1–12) <input id="cv-projects" type="number" min="1" max="12"></label>
+      <label>Viñetas por empleo <input id="cv-bullets" type="number" min="0"></label>
+      <label>Área preferente <select id="cv-focus"><option value="">Todas</option></select></label>
+      <details>
+        <summary>Tipografía, color, fechas, foto y QR</summary>
+        <label>Fuente <select id="cv-font"><option value="">Del diseño</option><option>Arial</option><option>Georgia</option><option>Calibri</option><option>Verdana</option></select></label>
+        <label>Color de títulos <input id="cv-accent" placeholder="#1f4e79" pattern="#[a-fA-F0-9]{6}"></label>
+        <label>Margen en mm <input id="cv-margin" type="number" min="10" max="25"></label>
+        <label>Espaciado <select id="cv-density"><option value="">Del diseño</option><option value="compact">Compacto</option><option value="relaxed">Amplio</option></select></label>
+        <label>QR del enlace de contacto <select id="cv-qr"></select></label>
+        <label>Foto opcional <input id="cv-photo-file" type="file" accept="image/jpeg,image/png,image/webp"></label>
+        <button id="remove-portrait" class="btn" type="button" hidden>Quitar foto</button>
+        <p>La foto se recorta al centro y se incluye en la versión guardada, el HTML, el PDF y el ZIP. Word y Markdown conservan los enlaces en texto.</p>
+        <label>Fechas <select id="cv-dates"><option value="">Mes y año</option><option value="year">Año</option><option value="iso">AAAA-MM</option></select></label>
+        <label>Resultado preferente <select id="cv-evidence"></select></label>
+        <label>Enlace preferente <input id="cv-link" placeholder="GitHub"></label>
+        <p>Los ajustes visuales se aplican al HTML y al PDF. Word utiliza sus estilos nativos.</p>
+      </details>
+      <fieldset><legend>Secciones y orden</legend><div id="section-order"></div></fieldset>
+      <fieldset><legend>Experiencia incluida</legend><div id="job-choice"></div></fieldset>
+      <fieldset><legend>Selección de proyectos</legend><div id="project-choice"></div></fieldset>
+      <p>Las versiones se conservan en esta pestaña. Descarga la configuración para reutilizarla con la CLI.</p>
+      <details id="compare-variants"><summary>Comparar versiones</summary>
+        <label>Comparar con <select id="compare-version"></select></label>
+        <ul id="variant-diffs"></ul>
+      </details>
+      <button class="btn" type="button" id="export-version">Guardar .properties</button>
+      <label>Recuperar versión guardada <input id="import-version" type="file" accept=".properties"></label>
+    </details>
+    <p id="draft-note" role="status"></p>
+    <div id="draft-downloads" hidden>
+      <button class="btn" type="button" id="review-pdf">Revisar PDF</button>
+      <a id="draft-print" target="_blank" rel="noopener">Imprimir / PDF</a>
+      <a id="draft-word" download="cv.docx">Word</a>
+      <a id="draft-site" download="portfolio.zip">Web y CV (ZIP)</a>
+      <a id="draft-md" download="cv.md">Markdown</a>
+    </div>
     <section class="preview" aria-labelledby="preview-title">
       <div class="preview__head">
         <h2 id="preview-title" class="side__title">Vista previa: <span id="preview-kind">CV</span></h2>
@@ -57,6 +164,25 @@
     </section>
   </aside>
 </div>
+<dialog id="pdf-review" class="merge" aria-labelledby="review-title">
+  <div class="variant-actions">
+    <h2 class="merge__title" id="review-title">Así se lee tu CV</h2>
+    <button class="btn" id="review-close" type="button">Cerrar</button>
+  </div>
+  <p id="review-status" role="status"></p>
+  <div id="review-body" hidden>
+    <div class="variant-actions">
+      <label>Objetivo <select id="review-limit"><option value="1">1 página</option><option value="2" selected>2 páginas</option></select></label>
+      <a id="review-download" download="cv.pdf">Descargar PDF</a>
+    </div>
+    <p id="review-count" role="status"></p>
+    <ul id="review-issues"></ul>
+    <details><summary>Texto extraído del PDF</summary><pre id="review-text"></pre></details>
+    <details><summary>Texto extraído de Word</summary><pre id="review-word"></pre></details>
+    <p>Comparamos el texto, el orden y los enlaces con el Markdown de esta versión. Word aplica sus propios estilos. Cada sistema de selección puede leer el CV de forma distinta.</p>
+    <div id="review-images"></div>
+  </div>
+</dialog>
 <dialog id="merge" class="merge" aria-labelledby="merge-title">
   <form id="merge-form" method="dialog">
     <h2 id="merge-title" class="merge__title">El fichero cambió en disco</h2>

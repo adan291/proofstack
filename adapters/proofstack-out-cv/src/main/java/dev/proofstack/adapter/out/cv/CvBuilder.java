@@ -38,9 +38,11 @@ final class CvBuilder {
 
     static Cv build(Profile profile, CvOptions options, CvText t) {
         var person = profile.person();
-        return new Cv(t, clean(person.name()), clean(person.headline()), contact(profile, options),
-                clean(person.summary()), skills(profile, options, t), jobs(profile, t), projects(profile, options),
-                studies(profile, t), certifications(profile, t), languages(profile));
+        var v = options.variant();
+        v.validate(profile);
+        return new Cv(t, clean(person.name()), clean(v.headline().isEmpty() ? person.headline() : v.headline()), contact(profile, options),
+                clean(v.summary().isEmpty() ? person.summary() : v.summary()), skills(profile, options, t), jobs(profile, t, v), projects(profile, options),
+                studies(profile, t, v), certifications(profile, t), languages(profile));
     }
 
     private static List<Contact> contact(Profile profile, CvOptions options) {
@@ -98,18 +100,30 @@ final class CvBuilder {
         return JobOffer.tokens(skill).stream().anyMatch(wanted::contains);
     }
 
-    private static List<Job> jobs(Profile profile, CvText t) {
+    private static List<Job> jobs(Profile profile, CvText t, CvVariant variant) {
         return profile.experience().stream()
+                .filter(e -> variant.jobs().isEmpty() || variant.jobs().contains(e.id()))
                 .sorted(Comparator.comparing((dev.proofstack.core.domain.Experience e) -> e.period().start()).reversed())
-                .map(e -> new Job(clean(e.role()), clean(e.company()), clean(e.location()), period(e.period(), e.highlights(), t),
-                        usable(e.highlights()), String.join(", ", usable(e.technologies()))))
+                .map(e -> new Job(clean(e.role()), clean(e.company()), clean(e.location()), period(e.period(), e.highlights(), t, variant),
+                        highlights(profile, e, variant), String.join(", ", usable(e.technologies()))))
                 .toList();
     }
 
-    private static List<Study> studies(Profile profile, CvText t) {
+    private static List<String> highlights(Profile profile, dev.proofstack.core.domain.Experience job, CvVariant variant) {
+        var lines = new ArrayList<>(usable(job.highlights()));
+        if (job.evidenceIds().contains(variant.evidence())) {
+            var example = profile.evidence(variant.evidence()).orElseThrow();
+            String result = clean(example.result());
+            String title = clean(example.title());
+            if (!result.isBlank() && !lines.contains(result)) lines.addFirst(title.isEmpty() ? result : title + ". " + result);
+        }
+        return lines.stream().limit(variant.bullets()).toList();
+    }
+
+    private static List<Study> studies(Profile profile, CvText t, CvVariant variant) {
         return profile.education().stream()
                 .sorted(Comparator.comparing((dev.proofstack.core.domain.Education e) -> e.period().start()).reversed())
-                .map(e -> new Study(clean(e.title()), clean(e.institution()), period(e.period(), e.highlights(), t),
+                .map(e -> new Study(clean(e.title()), clean(e.institution()), period(e.period(), e.highlights(), t, variant),
                         usable(e.highlights())))
                 .toList();
     }
@@ -134,15 +148,18 @@ final class CvBuilder {
     }
 
     private static List<Proj> projects(Profile profile, CvOptions options) {
+        var variant = options.variant();
         List<Project> candidates = profile.projects().stream()
+                .filter(p -> !variant.excluded().contains(p.id()))
                 .filter(p -> !clean(p.name()).isEmpty() && !clean(p.summary()).isEmpty())
                 .toList();
         // Stable sort: ties keep the order the author chose in the profile.
         return IntStream.range(0, candidates.size()).boxed()
-                .sorted(Comparator.comparingInt((Integer i) -> -score(candidates.get(i), profile, options)))
+                .sorted(Comparator.comparingInt((Integer i) -> variant.rank(candidates.get(i).id()))
+                        .thenComparingInt(i -> -score(candidates.get(i), profile, options)))
                 .limit(options.maxProjects())
                 .map(candidates::get)
-                .map(p -> toProj(p, profile))
+                .map(p -> toProj(p, profile, variant))
                 .toList();
     }
 
@@ -167,11 +184,13 @@ final class CvBuilder {
         return score;
     }
 
-    private static Proj toProj(Project p, Profile profile) {
-        var link = p.links().stream().findFirst();
+    private static Proj toProj(Project p, Profile profile, CvVariant variant) {
+        var link = p.links().stream().filter(l -> l.label().equalsIgnoreCase(variant.preferredLink())).findFirst()
+                .or(() -> p.links().stream().findFirst());
         return new Proj(clean(p.name()), clean(p.summary()),
                 String.join(", ", usable(p.techStack()).stream().limit(MAX_STACK).toList()),
-                result(p, profile),
+                p.evidenceIds().contains(variant.evidence()) ? clean(profile.evidence(variant.evidence()).orElseThrow().result())
+                        : result(p, profile),
                 link.map(l -> clean(l.label())).orElse(""),
                 link.map(l -> l.url()).orElse(""));
     }
@@ -189,6 +208,15 @@ final class CvBuilder {
     }
 
     /** Empty when the profile flags the period as unknown ({@link TodoCounter#DATES}): its date is a placeholder. */
+    static String period(Period period, List<String> highlights, CvText t, CvVariant variant) {
+        if (variant.dates().isEmpty() || highlights.stream().anyMatch(h -> h.startsWith(TodoCounter.DATES)))
+            return period(period, highlights, t);
+        java.util.function.Function<dev.proofstack.core.domain.ProfileDate, String> date =
+                d -> variant.dates().equals("year") || d.month() == null ? String.valueOf(d.year())
+                        : String.format(java.util.Locale.ROOT, "%04d-%02d", d.year(), d.month());
+        return date.apply(period.start()) + " – " + period.endDate().map(date).orElse(t.present());
+    }
+
     static String period(Period period, List<String> highlights, CvText t) {
         if (highlights.stream().anyMatch(h -> h.startsWith(TodoCounter.DATES))) {
             return "";

@@ -1,0 +1,2 @@
+@media(min-width:780px){.cards--featured{grid-template-columns:repeat(2,minmax(0,1fr))}.card--featured:first-child{grid-column:1/-1;padding:2.4rem}.card--featured:first-child .card__title{font:700 2rem var(--sans)}}
+.card--featured{background:linear-gradient(135deg,var(--surface-2),var(--surface));border-top:none}.card--featured .card__summary{display:block}

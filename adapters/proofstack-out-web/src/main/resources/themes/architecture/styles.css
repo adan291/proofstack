@@ -1,6 +1,7 @@
 /* Proofstack — "architecture" theme. A career rendered as a system diagram. */
 :root {
   --bg: #0b1020;
+  --band: rgba(18,26,46,.6);
   --surface: #121a2e;
   --surface-2: #18233d;
   --border: #2a3a5e;
@@ -103,8 +104,8 @@ main { counter-reset: section; }
 /* Zones: each block has its own vertical space; the system and contact zones get a full-width tinted band. */
 main > section { padding: 3.5rem 0; scroll-margin-top: 4rem; }
 .system, .contact {
-  background: rgba(18, 26, 46, .6);
-  box-shadow: 0 0 0 100vmax rgba(18, 26, 46, .6);
+  background: var(--band);
+  box-shadow: 0 0 0 100vmax var(--band);
   clip-path: inset(0 -100vmax);
 }
 html { scroll-behavior: smooth; }
@@ -492,3 +493,59 @@ button.btn { background: none; cursor: pointer; }
 @media print {
   .related__item .card__detail { display: none; }
 }
+
+/* Portfolio and project pages */
+.hero { padding-block: 2rem 1.4rem; }
+.hero__summary { margin: 0 0 .4rem; }
+.hero__links { margin-bottom:0; align-items:center; row-gap:.9rem; }
+.hero__pitch, .hero__id, .tech-row dd, .card, .timeline__item { min-width:0; overflow-wrap:anywhere; }
+.hero__cv { display:inline-block; padding:.45rem 1.15rem; }
+.bio summary, #tech-list summary { color:var(--accent); cursor:pointer; font-weight:600; }
+.bio[open] p { max-width:65ch; }
+.hero__pitch:has(.bio[open]) .hero__summary { display:none; }
+.project-page { max-width: 760px; padding-block: 3rem; overflow-wrap:anywhere; }
+.project-page figure { margin:2rem 0; }
+.project-page :is(img,video) { width:100%; border-radius:var(--radius); }
+.project-page figcaption { color:var(--muted); }
+.project-page .card { margin-block:1.2rem; }
+#tech-origin:not([hidden]), #tech-filter:not([hidden]) { display:grid; gap:.5rem; margin-bottom:1rem; color:var(--muted); }
+.tech-row small { display:block; color:var(--muted); }
+.tech-row [data-source] { min-width:0; }
+#tech-share:not([hidden]) { display:inline-block; margin-bottom:1rem; }
+#tech-source, #tech-search { min-width:0; padding:.85rem 1rem; border:1px solid var(--border); border-radius:var(--radius);
+  background:var(--surface); color:var(--text); font:inherit; width:100%; }
+.tech-row:not([hidden]) { display:grid; grid-template-columns:minmax(8rem, 26%) 1fr; gap:1rem; border-top:1px solid var(--border); padding-block:.7rem; }
+.tech-row dt { font-weight:700; color:var(--accent-2); overflow-wrap:anywhere; }
+.tech-row dd { margin:0; display:flex; flex-wrap:wrap; gap:.4rem 1rem; }
+.timeline__item, #catalog, #technologies { scroll-margin-top:5rem; }
+@media (max-width: 640px) {
+  .hero { grid-template-columns:minmax(0,1fr); gap:.7rem; padding-top:1.35rem; }
+  .hero__avatar { display:none; }
+  .hero__pitch { grid-column:1; }
+  .cards, .cards--featured, .tech-row:not([hidden]) { grid-template-columns:minmax(0,1fr); }
+  .tech-row:not([hidden]) { gap:.25rem; }
+}
+
+@media (max-width: 640px) {
+  .toc { position:static; }
+  .toc ul { flex-wrap:wrap; gap:.4rem 1rem; }
+  .toc__lang { margin-left:0; }
+  .hero__links li { min-width:0; overflow-wrap:anywhere; }
+}
+
+html[data-color=light] {
+  --band:#edf2f7;
+  color-scheme:light; --bg:#f8fafc; --surface:#fff; --surface-2:#edf2f7; --border:#bdccdc;
+  --text:#192c40; --muted:#415773; --accent:#0058a5; --accent-2:#00664c; --focus:#924500;
+}
+html[data-color=light] .skip-link { color:white; }
+html[data-color=light] .toc { background:rgba(248,250,252,.96); }
+#appearance { font:.85rem var(--mono); white-space:nowrap; align-self:center; color:var(--muted); }
+#color-mode { font:inherit; border:1px solid var(--border); border-radius:6px; background:var(--surface); color:var(--text); padding:.25rem; }
+@media print { #appearance { display:none; } }
+
+.project-facts { display:grid; grid-template-columns:auto 1fr; gap:.3rem 1rem; }
+.project-facts dt { font-weight:700; color:var(--accent); }
+.project-facts dd { margin:0; }
+.project-page pre { white-space:pre-wrap; overflow-wrap:anywhere; background:var(--surface); padding:1rem; border:1px solid var(--border); }
+.project-page summary { cursor:pointer; padding-block:.6rem; }

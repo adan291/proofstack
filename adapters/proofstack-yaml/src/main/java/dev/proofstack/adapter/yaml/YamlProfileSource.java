@@ -48,6 +48,19 @@ public final class YamlProfileSource implements ProfileSource {
         this.schema = loadSchema();
     }
 
+    /** Public question indexes must never receive the phone, even when repeated in prose. */
+    public Profile loadForIndex(Path location) {
+        Profile profile = load(location);
+        var person = profile.person();
+        if (person.phone() == null) return profile;
+        var safe = new dev.proofstack.core.domain.PersonalInfo(person.name(), person.headline(), person.summary(),
+                person.location(), person.email(), person.links(), null, person.contactMessage());
+        var result = new Profile(profile.language(), safe, profile.experience(), profile.education(), profile.projects(),
+                profile.skills(), profile.evidence(), profile.labs(), profile.languages(), profile.certifications());
+        dev.proofstack.core.domain.ProfileTexts.rejectRepeatedPhone(result, person.phone());
+        return result;
+    }
+
     @Override
     public Profile load(Path location) {
         return fromTree(readTree(location));

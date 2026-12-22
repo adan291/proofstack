@@ -2,8 +2,6 @@ package dev.proofstack.adapter.out.cv;
 
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.InputStreamReader;
-import java.io.Reader;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
@@ -36,22 +34,45 @@ public final class CvRenderer implements PortfolioRenderer {
         this.options = Objects.requireNonNull(options, "options");
         // escapeHTML(true) is the default; set explicitly because it is a security property of this adapter.
         Mustache.Compiler compiler = Mustache.compiler().escapeHTML(true).nullValue("").emptyStringIsFalse(true);
-        try (Reader reader = new InputStreamReader(resource("cv.mustache"), StandardCharsets.UTF_8)) {
-            this.html = compiler.compile(reader);
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
-        this.css = text("cv.css");
+        this.html = compiler.compile(template(options.variant()));
+        this.css = text("cv.css") + switch (options.variant().style()) {
+            case "classic" -> "\n.cv{line-height:1.26}.cv section{margin-top:7pt}.skills strong{margin-right:.5em}.skills li,.langs,.langs li{display:block}.chips{display:inline}.bar{display:none}.chip{padding:0;border:0;background:none}.sep{position:static;width:auto;display:inline;color:inherit;font-size:inherit}.langs__level{margin-left:1em}";
+            case "modern" -> "\n.cv{--accent:#006856;font-family:Calibri,Arial,sans-serif}h2{border-left:3pt solid currentColor;padding-left:6pt}";
+            case "minimal" -> "\n.cv{font-size:10pt;line-height:1.22}.cv section{margin-top:7pt}.bar{display:none}.langs li{display:flex}";
+            case "junior" -> "\n.cv{--accent:#5044a2}.entry h3{font-size:12pt}.cv h2{letter-spacing:.04em}";
+            case "executive" -> "\n.cv{font-family:Georgia,serif;--accent:#283448}h1{font-weight:normal}.chip{border:none;background:none}";
+            default -> "";
+        } + customCss(options.variant());
+    }
+
+    private static String customCss(CvVariant v) {
+        String spacing = switch (v.density()) {
+            case "compact" -> "line-height:1.2;font-size:9.5pt;";
+            case "relaxed" -> "line-height:1.5;font-size:11pt;";
+            default -> "";
+        };
+        return "\n.cv{" + spacing + (v.accent().isEmpty() ? "" : "--accent:" + v.accent() + ";")
+                + (v.font().isEmpty() ? "" : "font-family:" + v.font() + ",sans-serif;") + "}"
+                + (v.margin() == 0 ? "" : "@page{margin:" + v.margin() + "mm}");
+    }
+
+    private static String template(CvVariant variant) {
+        String source = text("cv.mustache");
+        var parts = source.split("<!-- section -->", -1);
+        if (parts.length != CvVariant.Section.values().length + 2) throw new IllegalStateException("CV sections");
+        var result = new StringBuilder(parts[0]);
+        for (var section : variant.sections()) result.append(parts[section.ordinal() + 1]);
+        return result.append(parts[parts.length - 1]).toString();
     }
 
     @Override
     public List<Artifact> render(Profile profile) {
         Cv cv = CvBuilder.build(profile, options, CvText.forLanguage(profile.language()));
         return List.of(
-                new Artifact("cv.md", CvMarkdown.render(cv)),
-                new Artifact("cv.html", html.execute(cv)),
+                new Artifact("cv.md", CvMarkdown.render(cv, options.variant().sections())),
+                new Artifact("cv.html", CvImages.decorate(html.execute(cv), cv, options.variant())),
                 new Artifact("cv.css", css),
-                Artifact.binary("cv.docx", CvDocx.render(cv)));
+                Artifact.binary("cv.docx", CvDocx.render(cv, options.variant().sections())));
     }
 
     private static InputStream resource(String name) {

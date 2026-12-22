@@ -25,6 +25,10 @@ final class CvDocx {
     }
 
     static byte[] render(Cv cv) {
+        return render(cv, java.util.List.of(CvVariant.Section.values()));
+    }
+
+    static byte[] render(Cv cv, java.util.List<CvVariant.Section> order) {
         StringBuilder body = new StringBuilder();
         CvText t = cv.t();
         paragraph(body, "Title", cv.name());
@@ -32,62 +36,82 @@ final class CvDocx {
         if (!cv.contact().isEmpty()) {
             paragraph(body, null, cv.contact().stream().map(CvDocx::contact).collect(Collectors.joining(" · ")));
         }
-        if (!cv.summary().isEmpty()) {
-            paragraph(body, "Heading1", t.profile());
-            paragraph(body, null, cv.summary());
-        }
-        if (!cv.skills().isEmpty()) {
-            paragraph(body, "Heading1", t.skills());
-            cv.skills().forEach(g -> labelled(body, g.area(), g.names()));
-        }
-        if (!cv.mainJobs().isEmpty()) {
-            paragraph(body, "Heading1", t.experience());
-            cv.mainJobs().forEach(job -> {
-                paragraph(body, "Heading2", job.role() + " · " + job.company());
-                meta(body, job.meta());
-                bullets(body, job.highlights());
-                if (!job.technologies().isEmpty()) {
-                    labelled(body, t.technologies(), job.technologies());
+        for (var section : order) {
+            switch (section) {
+                case PROFILE -> {
+                    if (!cv.summary().isEmpty()) {
+                        paragraph(body, "Heading1", t.profile());
+                        paragraph(body, null, cv.summary());
+                    }
                 }
-            });
-        }
-        if (cv.hasOtherJobs()) {
-            paragraph(body, "Heading1", t.otherExperience());
-            bullets(body, cv.otherJobs().stream().map(Cv.Job::oneLine).toList());
-        }
-        if (!cv.projects().isEmpty()) {
-            paragraph(body, "Heading1", t.projects());
-            cv.projects().forEach(p -> {
-                paragraph(body, "Heading2", p.name());
-                paragraph(body, null, p.summary());
-                if (!p.stack().isEmpty()) {
-                    bullet(body, t.stack() + ": " + p.stack());
+                case SKILLS -> {
+                    if (!cv.skills().isEmpty()) {
+                        paragraph(body, "Heading1", t.skills());
+                        cv.skills().forEach(g -> labelled(body, g.area(), g.names()));
+                    }
                 }
-                if (!p.result().isEmpty()) {
-                    bullet(body, t.result() + ": " + p.result());
+                case EXPERIENCE -> {
+                    if (!cv.mainJobs().isEmpty()) {
+                        paragraph(body, "Heading1", t.experience());
+                        cv.mainJobs().forEach(job -> {
+                            paragraph(body, "Heading2", job.role() + " · " + job.company());
+                            meta(body, job.meta());
+                            bullets(body, job.highlights());
+                            if (!job.technologies().isEmpty()) {
+                                labelled(body, t.technologies(), job.technologies());
+                            }
+                        });
+                    }
                 }
-                if (p.hasLink()) {
-                    bullet(body, (p.linkLabel().isEmpty() ? "" : p.linkLabel() + ": ") + p.linkUrl());
+                case OTHER -> {
+                    if (cv.hasOtherJobs()) {
+                        paragraph(body, "Heading1", t.otherExperience());
+                        bullets(body, cv.otherJobs().stream().map(Cv.Job::oneLine).toList());
+                    }
                 }
-            });
-        }
-        if (!cv.studies().isEmpty()) {
-            paragraph(body, "Heading1", t.education());
-            cv.studies().forEach(s -> {
-                paragraph(body, "Heading2", s.title() + " · " + s.institution());
-                meta(body, s.meta());
-                bullets(body, s.highlights());
-            });
-        }
-        if (!cv.certifications().isEmpty()) {
-            paragraph(body, "Heading1", t.certifications());
-            cv.certifications().forEach(c -> bullet(body, c.title()
-                    + (c.detail().isEmpty() ? "" : " — " + c.detail())
-                    + (c.linked() ? " — " + c.url() : "")));
-        }
-        if (!cv.languages().isEmpty()) {
-            paragraph(body, "Heading1", t.languages());
-            cv.languages().forEach(l -> bullet(body, l.name() + (l.level().isEmpty() ? "" : " (" + l.level() + ")")));
+                case PROJECTS -> {
+                    if (!cv.projects().isEmpty()) {
+                        paragraph(body, "Heading1", t.projects());
+                        cv.projects().forEach(p -> {
+                            paragraph(body, "Heading2", p.name());
+                            paragraph(body, null, p.summary());
+                            if (!p.stack().isEmpty()) {
+                                bullet(body, t.stack() + ": " + p.stack());
+                            }
+                            if (!p.result().isEmpty()) {
+                                bullet(body, t.result() + ": " + p.result());
+                            }
+                            if (p.hasLink()) {
+                                bullet(body, (p.linkLabel().isEmpty() ? "" : p.linkLabel() + ": ") + p.linkUrl());
+                            }
+                        });
+                    }
+                }
+                case EDUCATION -> {
+                    if (!cv.studies().isEmpty()) {
+                        paragraph(body, "Heading1", t.education());
+                        cv.studies().forEach(s -> {
+                            paragraph(body, "Heading2", s.title() + " · " + s.institution());
+                            meta(body, s.meta());
+                            bullets(body, s.highlights());
+                        });
+                    }
+                }
+                case CERTIFICATIONS -> {
+                    if (!cv.certifications().isEmpty()) {
+                        paragraph(body, "Heading1", t.certifications());
+                        cv.certifications().forEach(c -> bullet(body, c.title()
+                                + (c.detail().isEmpty() ? "" : " — " + c.detail())
+                                + (c.linked() ? " — " + c.url() : "")));
+                    }
+                }
+                case LANGUAGES -> {
+                    if (!cv.languages().isEmpty()) {
+                        paragraph(body, "Heading1", t.languages());
+                        cv.languages().forEach(l -> bullet(body, l.name() + (l.level().isEmpty() ? "" : " (" + l.level() + ")")));
+                    }
+                }
+            }
         }
         return zip(document(body.toString()), styles(cv.t().lang()));
     }

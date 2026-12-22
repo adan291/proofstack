@@ -71,6 +71,15 @@ class StudioWizardE2E extends StudioE2E {
     }
 
     @Test
+    void opensDeliveryControlsWithoutLosingTheSession() {
+        openWizard();
+        page.locator("a[href='/?entrega=1']").click();
+        assertThat(page.locator("#version-list")).isVisible();
+        assertThat(page.locator("#contact-policy")).isVisible();
+        assertThat(page.locator("#draft-site")).isVisible();
+    }
+
+    @Test
     void fromRepositoriesToAFinishedProjectEveryStepReachesTheFile() throws IOException {
         openWizard();
         // The example profile is complete: the assistant resumes at the last step.

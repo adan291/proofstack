@@ -12,6 +12,10 @@ Nada se inventa: lo que no está en tu perfil no aparece, y lo que está a media
 
 Cuando lo publiques, tu web quedará en `https://<usuario>.github.io/<repo>/` y la guía visual en `https://<usuario>.github.io/<repo>/guide/` (en el repositorio: [`docs/guide/index.html`](docs/guide/index.html)). El perfil de ejemplo, ficticio, está en [`profiles/example/profile.yaml`](profiles/example/profile.yaml).
 
+## CV y portfolio personalizables
+
+La [guía de versiones](docs/guia-versiones.md) explica cómo usar Studio, exportar un ZIP, cambiar las secciones del CV y generar las fichas del portfolio. Incluye la distribución portátil para Windows.
+
 ## Arranque rápido
 
 **Necesitas:** JDK 25 ([Temurin](https://adoptium.net/)), Git y una cuenta de GitHub. Maven 3.9 solo si compilas desde el código; si no, baja `proofstack.jar` de la última [Release](../../releases) y déjalo en la carpeta del repositorio.
@@ -58,7 +62,7 @@ Antes del primer `git push`, configura GitHub Pages: son dos ajustes, explicados
   - un mapa de tu carrera por áreas y la línea de tiempo de experiencia y formación;
   - efectos visuales que se desactivan si el visitante pide menos movimiento;
   - accesible, con CSP y sin dependencias externas.
-- **CV en PDF, Word, HTML y Markdown**, de una columna y apto para filtros ATS:
+- **CV en PDF, Word, HTML y Markdown**, con revisión del texto extraído y del orden de lectura.
   - la experiencia no técnica pasa a una línea por puesto, en «Otra experiencia»;
   - se puede adaptar a una oferta concreta o centrar en un área;
   - el teléfono se añade solo en la copia que envías, nunca en la publicada.
@@ -85,7 +89,7 @@ Antes del primer `git push`, configura GitHub Pages: son dos ajustes, explicados
 | Saber si puedo publicar | `./proofstack doctor profiles/<yo>/profile.yaml` |
 | Ver la web y el CV antes de publicar | `./proofstack build profiles/<yo>/profile.yaml --out dist --with-cv` |
 | Un CV para una oferta | `./proofstack cv profiles/<yo>/profile.yaml --out dist/cv-oferta --job oferta.txt` |
-| Un CV con mi teléfono para enviarlo | `./proofstack cv profiles/<yo>/profile.yaml --out dist/cv-privado --phone "600 11 22 33"` |
+| Un CV con mi teléfono para enviarlo | `./proofstack cv profiles/<yo>/profile.yaml --out private-cv --phone "600 11 22 33"` |
 | Que un repositorio no vuelva a ofrecerse | Añadir su nombre a `profiles/<yo>/github-ignore.txt` |
 
 La guía (`https://<usuario>.github.io/<repo>/guide/#recetas`) tiene cada receta paso a paso.
@@ -97,7 +101,7 @@ Start-Process dist\index.html          # la web
 Start-Process dist\cv\cv.html          # el CV; Ctrl+P → Guardar como PDF
 Start-Process dist\cv\cv.docx          # el CV en Word
 ```
-En macOS: `open dist/index.html`. En Linux: `xdg-open`. En local, el botón *Descargar CV* abre `cv.html`; el PDF lo genera el despliegue.
+En macOS: `open dist/index.html`. En Linux: `xdg-open`. En local, *Ver CV* abre el HTML. Añade `--audit-cv` a la compilación con CV para generar y enlazar el PDF.
 
 ## Comandos
 
@@ -158,7 +162,7 @@ Decisiones en [ADR-014](docs/adr/ADR-014-studio-local-editor.md).
 proofstack cv profiles/yo/profile.yaml --out dist/cv                        # cv.md, cv.html y cv.docx
 proofstack cv profiles/yo/profile.yaml --out dist/cv-ia --focus ai -p 4     # un área primero, 4 proyectos
 proofstack cv profiles/yo/profile.yaml --out dist/cv-oferta --job oferta.txt
-proofstack cv profiles/yo/profile.yaml --out dist/cv-privado --phone "600 11 22 33"
+proofstack cv profiles/yo/profile.yaml --out private-cv --phone "600 11 22 33"
 ```
 
 - **Sin IA:** el CV solo contiene lo que dice tu perfil, y los `TODO` se omiten.
@@ -168,7 +172,7 @@ proofstack cv profiles/yo/profile.yaml --out dist/cv-privado --phone "600 11 22 
 - **Fechas:** escribe solo lo que sabes, el año (`2018`) o el año y el mes (`2018-05`) ([ADR-015](docs/adr/ADR-015-year-precision-dates.md)).
 - **`--job`:** lo que coincide con la oferta pasa delante, y la salida lista lo que la oferta pide y **tu perfil nunca menciona**. Decides tú si lo añades. Es una heurística y puede listar alguna palabra corriente.
 - **`--phone`:** también se puede guardar en la variable `PROOFSTACK_PHONE`. Nunca se guarda en el perfil, que es público.
-- **PDF:** lo genera el despliegue con Chrome. En local, abre `cv.html` y usa *Imprimir → Guardar como PDF*.
+- **PDF**. Usa *Revisar PDF* en Studio o añade `--audit --pages 2` al comando de CV. La [guía](docs/guia-versiones.md) explica cómo comprobar Word y PDF y compartir búsquedas de tecnologías.
 
 Decisiones en [ADR-013](docs/adr/ADR-013-cv-renderer.md).
 
@@ -218,7 +222,7 @@ Mientras un proyecto tenga `TODO`, `doctor` bloquea el despliegue: un pull reque
 
 ## Privacidad y seguridad
 
-- **Importadores:** nunca traen email ni teléfono. El email solo aparece si lo escribes tú en el perfil, y el teléfono nunca se publica.
+- **Importadores:** nunca traen email ni teléfono. El email solo aparece si lo escribes tú en el perfil, y el teléfono de la copia privada se añade al exportar. Cualquier teléfono escrito en el YAML queda visible en el repositorio. Pages oculta el campo de teléfono en la web y el CV.
 - **Claves de LinkedIn:** se guardan en tu carpeta de usuario, con permisos solo para ti. El token de acceso vive en memoria y nunca se escribe.
 - **Studio:** solo es accesible desde tu equipo, con un token por sesión, comprobación de origen y CSP.
 - **Asistente de IA:** apagado salvo que lo configures. Pide tu permiso antes de enviar el perfil a un proveedor que no esté en tu equipo, nunca envía teléfono ni email, y guarda la clave fuera del repositorio.
@@ -314,7 +318,9 @@ El diseño de la web está en `adapters/proofstack-out-web/src/main/resources/th
 - [x] Fase 6: plantilla pública (`init`, `doctor`, releases)
 - [x] Fase 7: CV completo (PDF, Word, ajuste a ofertas), API de LinkedIn y Studio
 - [x] Fase 8: `setup`, importación desde Studio y sincronización automática
-- [ ] `doctor --check-links`: comprobar que los enlaces del perfil responden
+- [x] `doctor --check-links`: comprobar que los enlaces del perfil responden
+
+El [estado de las fases 9 a 16](docs/plan-cv-portfolio.md) recoge la revisión del generador de CV y del portfolio de GitHub, las prioridades y los criterios de aceptación.
 
 Historial de versiones en [`CHANGELOG.md`](CHANGELOG.md).
 

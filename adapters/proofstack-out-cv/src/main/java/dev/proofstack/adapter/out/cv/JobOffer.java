@@ -16,7 +16,10 @@ import java.util.regex.Pattern;
  *
  * @param terms normalised term (lowercase, no accents) to how many times the posting uses it
  */
-public record JobOffer(Map<String, Integer> terms) {
+public record JobOffer(Map<String, Integer> terms, Map<String, String> priorities) {
+    public JobOffer(Map<String, Integer> terms) {
+        this(terms, Map.of());
+    }
 
     /** A posting longer than this is not a posting; refuse it instead of silently truncating. */
     public static final int MAX_CHARS = 100_000;
@@ -41,6 +44,7 @@ public record JobOffer(Map<String, Integer> terms) {
 
     public JobOffer {
         terms = Map.copyOf(terms);
+        priorities = Map.copyOf(priorities);
     }
 
     public static JobOffer parse(String text) {
@@ -55,7 +59,22 @@ public record JobOffer(Map<String, Integer> terms) {
         if (counts.isEmpty()) {
             throw new IllegalArgumentException("the job posting has no usable words");
         }
-        return new JobOffer(counts);
+        Map<String,String> labels = new LinkedHashMap<>();
+        String priority = "";
+        for (String line : text.split("[\\r\\n;]+")) {
+            String lower = normalize(line);
+            if (lower.matches(".*\\b(optional|nice to have|preferred|deseables?|valorables?|se valora)\\b.*"))
+                priority = "preferred";
+            else if (lower.matches(".*\\b(mandatory|required|must have|obligatorios?|imprescindibles?|requisitos)\\b.*"))
+                priority = "required";
+            if (!priority.isEmpty()) {
+                for (String word : tokens(line)) {
+                    if (priority.equals("required")) labels.put(word, priority);
+                    else labels.putIfAbsent(word, priority);
+                }
+            }
+        }
+        return new JobOffer(counts, labels);
     }
 
     /** Normalised, stop-word-free tokens. Keeps {@code c#}, {@code c++} and {@code node.js} whole. */
@@ -66,10 +85,53 @@ public record JobOffer(Map<String, Integer> terms) {
             String token = normalize(matcher.group().replaceAll("\\.+$", ""));
             // A token that starts with a digit is a version, a salary or a year ("17+", "2024"), never a skill.
             if (token.length() >= 2 && !STOP.contains(token) && Character.isLetter(token.charAt(0))) {
-                tokens.add(token);
+                tokens.add(switch (token) {
+                    case "k8s" -> "kubernetes";
+                    case "postgres" -> "postgresql";
+                    case "nodejs" -> "node.js";
+                    case "springboot" -> "spring";
+                    default -> token;
+                });
+                if (token.equals("springboot")) tokens.add("boot");
             }
         }
+        String plain = normalize(text);
+        var levels = LEVEL.matcher(plain);
+        while (levels.find()) {
+            tokens.remove(levels.group(2));
+            tokens.add(language(levels.group(1)) + " " + levels.group(2));
+        }
+        var compounds = COMPOUND.matcher(plain);
+        while (compounds.find()) {
+            tokens.add(switch (compounds.group()) {
+                case "springboot" -> "spring boot";
+                case "rest api", "restful api" -> "api rest";
+                default -> compounds.group();
+            });
+        }
         return tokens;
+    }
+
+    private static final Pattern COMPOUND = Pattern.compile(
+            "\\b(?:spring boot|springboot|spring security|spring data|github actions|machine learning|api rest|rest(?:ful)? api|ci/cd|sql server|google cloud|docker compose)\\b");
+    private static final Pattern LEVEL = Pattern.compile(
+            "\\b(english|ingles|spanish|espanol|french|frances|german|aleman|italian|italiano|portuguese|portugues)\\b[\\s:(\\-]*(?:(?:level|nivel|minimo|minimum)\\s+){0,2}([abc][12])\\b");
+    static final List<String> LEVELS = List.of("a1", "a2", "b1", "b2", "c1", "c2");
+
+    static String language(String value) {
+        return switch (normalize(value.strip())) {
+            case "ingles" -> "english";
+            case "espanol" -> "spanish";
+            case "frances" -> "french";
+            case "aleman" -> "german";
+            case "italiano" -> "italian";
+            case "portugues" -> "portuguese";
+            default -> normalize(value.strip());
+        };
+    }
+
+    static boolean languageRequirement(String term) {
+        return term.matches("[a-z]+ [abc][12]");
     }
 
     private static String normalize(String raw) {
@@ -77,7 +139,12 @@ public record JobOffer(Map<String, Integer> terms) {
     }
 
     /** True for terms that are technical on their face (c#, node.js, java17), so a single mention counts. */
+    private static final Set<String> TECH = Set.of("kafka", "kubernetes", "docker", "terraform", "aws", "azure",
+            "gcp", "postgresql", "mongodb", "mysql", "redis", "rabbitmq", "jenkins", "java", "python", "typescript",
+            "javascript", "graphql", "angular", "react", "spring", "hibernate", "maven", "gradle", "git", "linux");
+
     static boolean looksTechnical(String term) {
+        if (TECH.contains(term) || term.contains(" ") || term.equals("ci/cd")) return true;
         return term.matches(".*[#+].*") || term.matches(".*\\d.*") || term.contains(".");
     }
 }

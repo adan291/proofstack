@@ -268,3 +268,77 @@
     if (!initial && location.hash.indexOf('#project-') === 0) goTo(location.hash.slice(1));
   });
 })();
+
+(function () {
+  'use strict';
+  var input = document.getElementById('tech-search');
+  if (!input) return;
+  document.getElementById('tech-filter').hidden = false;
+  var source = document.getElementById('tech-source');
+  var share = document.getElementById('tech-share');
+  document.getElementById('tech-origin').hidden = false;
+  var url = new URL(location.href);
+  input.value = url.searchParams.get('tech') || '';
+  source.value = url.searchParams.get('origin') || 'all';
+  if (!source.value) source.value = 'all';
+  function normalize(value) {
+    return value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .replace(/\bk8s\b/g, 'kubernetes').replace(/\bnodejs\b/g, 'node.js').replace(/\bpostgres\b/g, 'postgresql');
+  }
+  function filter(event) {
+    var query = normalize(input.value.trim());
+    var found = false;
+    document.querySelectorAll('.tech-row').forEach(function (row) {
+      var matches = normalize(row.querySelector('dt').textContent).includes(query);
+      var visible = false;
+      row.querySelectorAll('[data-source]').forEach(function (item) {
+        var selected = source.value === 'all' || item.dataset.source.split(' ').includes(source.value);
+        item.hidden = !selected || !(matches || normalize(item.textContent).includes(query));
+        if (!item.hidden) visible = true;
+      });
+      row.hidden = !visible;
+      if (visible) found = true;
+    });
+    document.getElementById('tech-empty').hidden = found;
+    var active = query || source.value !== 'all';
+    if (active) document.getElementById('tech-list').open = true;
+    share.hidden = !active;
+    var link = new URL(location.href);
+    link.search = '';
+    if (query) link.searchParams.set('tech', input.value.trim());
+    if (source.value !== 'all') link.searchParams.set('origin', source.value);
+    link.hash = 'technologies';
+    share.href = link.href;
+    if (event) {
+      var current = new URL(location.href);
+      ['tech', 'origin'].forEach(function (key) {
+        if (link.searchParams.has(key)) current.searchParams.set(key, link.searchParams.get(key));
+        else current.searchParams.delete(key);
+      });
+      try { history.replaceState(null, '', current.href); } catch (_) { /* sandboxed frame */ }
+    }
+  }
+  input.addEventListener('input', filter);
+  source.addEventListener('change', filter);
+  filter();
+})();
+
+(function () {
+  var select = document.getElementById('color-mode');
+  var mode = 'dark';
+  try { mode = localStorage.getItem('proofstack-color') || mode; } catch (_) { /* sandboxed preview */ }
+  var light = window.matchMedia('(prefers-color-scheme: light)');
+  function apply() {
+    document.documentElement.dataset.color = mode === 'auto' ? (light.matches ? 'light' : 'dark') : mode;
+  }
+  apply();
+  light.addEventListener('change', apply);
+  if (!select) return;
+  document.getElementById('appearance').hidden = false;
+  select.value = mode;
+  select.addEventListener('change', function () {
+    mode = select.value;
+    apply();
+    try { localStorage.setItem('proofstack-color', mode); } catch (_) { /* storage disabled */ }
+  });
+})();

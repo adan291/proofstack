@@ -66,6 +66,72 @@ class GitHubProjectSourceTest {
         return new GitHubProjectSource(URI.create(base()), token);
     }
 
+    @Test
+    void selectedRepoReadsOnlySmallFilesAtTheInspectedRevision() {
+        String root = "/repos/ada/demo";
+        String sha = "a".repeat(40);
+        pages.put(root + "?null", "{\"private\":false,\"id\":123}");
+        pages.put(root + "/commits/HEAD?null", "{\"sha\":\"" + sha + "\"}");
+        pages.put(root + "/languages?null", "{\"Java\":1200}");
+        pages.put(root + "/contents?ref=" + sha, """
+                [{"type":"file","name":"pom.xml","size":20},
+                 {"type":"file","name":"README.md","size":2000000}]""");
+        pages.put(root + "/contents/pom.xml?ref=" + sha, "{\"encoding\":\"base64\",\"content\":\"anVuaXQ=\"}");
+        var result = source(null).inspect("ada", "demo");
+        assertThat(result.languages()).containsExactly("Java");
+        assertThat(result.signals()).containsExactly("pom.xml · junit");
+        assertThat(result.id()).isEqualTo("123");
+        assertThat(authHeaders).hasSize(5);
+    }
+
+    @Test
+    void nestedManifestsAtPinnedRevisionAreCachedButVisibilityAndReleasesAreRechecked() {
+        String root = "/repos/ada/demo";
+        String sha = "a".repeat(40);
+        String tree = "b".repeat(40);
+        pages.put(root + "?null", "{\"private\":false,\"id\":42,\"fork\":true,\"releases_url\":\"ignored\"}");
+        pages.put(root + "/commits/HEAD?null", "{\"sha\":\"" + sha + "\",\"commit\":{\"tree\":{\"sha\":\"" + tree + "\"}}}");
+        pages.put(root + "/releases/latest?null", "{\"tag_name\":\"v1\"}");
+        pages.put(root + "/languages?null", "{\"Java\":1200}");
+        pages.put(root + "/git/trees/" + tree + "?recursive=1", """
+                {"truncated":true,"tree":[
+                  {"type":"blob","path":"server/pom.xml","size":10},
+                  {"type":"blob","path":"frontend/package.json","size":500000},
+                  {"type":"blob","path":"../pom.xml","size":4},
+                  {"type":"blob","path":"linked/pom.xml","mode":"120000","size":4},
+                  {"type":"tree","path":"server/src/test"},
+                  {"type":"blob","path":".github/workflows/test.yml"},
+                  {"type":"blob","path":"docs/demo.png"},
+                  {"type":"blob","path":"Dockerfile"}]}""");
+        pages.put(root + "/contents/server/pom.xml?ref=" + sha, "{\"encoding\":\"base64\",\"content\":\"anVuaXQ=\"}");
+        var github = source(null);
+        var report = github.inspect("ada", "demo");
+        assertThat(report.signals()).containsExactly("server/pom.xml · junit");
+        assertThat(report.files()).contains("server/src/test/", "docs/demo.png", ".github/workflows/test.yml", "Dockerfile")
+                .doesNotContain("../pom.xml", "linked/pom.xml");
+        assertThat(report.partial()).isTrue();
+        assertThat(report.fork()).isTrue();
+        assertThat(report.release()).isEqualTo("v1");
+        pages.put(root + "/releases/latest?null", "{\"tag_name\":\"v2\"}");
+        assertThat(github.inspect("ada", "demo").release()).isEqualTo("v2");
+        assertThat(authHeaders).hasSize(9);
+        pages.put(root + "?null", "{\"private\":true,\"id\":42}");
+        assertThatThrownBy(() -> github.inspect("ada", "demo")).isInstanceOf(ImportException.class);
+        assertThat(authHeaders).hasSize(10);
+    }
+
+    @Test
+    void retriesTemporaryOutageOnceButDoesNotRetryRateLimits() {
+        var github = source(null);
+        pages.put("/repos/ada/demo?null", "{}");
+        status = 503;
+        assertThatThrownBy(() -> github.inspect("ada", "demo")).isInstanceOf(ImportException.class);
+        assertThat(authHeaders).hasSize(2);
+        status = 429;
+        assertThatThrownBy(() -> github.inspect("ada", "demo")).isInstanceOf(ImportException.class);
+        assertThat(authHeaders).hasSize(3);
+    }
+
     private static final String PAGE_1 = """
             [
               {"name":"proofstack","description":"Portfolio as code","language":"Java","topics":["hexagonal-architecture","spring-ai"],

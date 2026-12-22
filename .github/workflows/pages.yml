@@ -12,6 +12,7 @@ on:
     branches: [main]
     paths:
       - 'profiles/**'
+      - 'variants/**'
       - 'adapters/**'
       - 'proofstack-*/**'
       - 'schema/**'
@@ -31,6 +32,12 @@ jobs:
   build:
     runs-on: ubuntu-latest
     env:
+      MEDIA: ${{ vars.PROOFSTACK_MEDIA }}
+      FEATURED: ${{ vars.PROOFSTACK_FEATURED }}
+      THEME: ${{ vars.PROOFSTACK_THEME || 'architecture' }}
+      CV_VARIANT: ${{ vars.PROOFSTACK_CV_VARIANT }}
+      HIDE_WEB: ${{ vars.PROOFSTACK_HIDE_WEB }}
+      HIDE_CV: ${{ vars.PROOFSTACK_HIDE_CV }}
       PROFILE: ${{ vars.PROOFSTACK_PROFILE || 'profiles/example/profile.yaml' }}
       ASSISTANT_URL: ${{ vars.PROOFSTACK_ASSISTANT_URL }}
       SITE_URL: ${{ vars.PROOFSTACK_SITE_URL }}
@@ -61,44 +68,42 @@ jobs:
           echo "SITE_URL=${SITE_URL%/}/" >> "$GITHUB_ENV"
       - name: Ready to publish?
         run: |
-          java -jar proofstack-cli/target/proofstack.jar doctor "$PROFILE"
-          if [ -n "$PROFILE_EN" ]; then java -jar proofstack-cli/target/proofstack.jar doctor "$PROFILE_EN"; fi
+          java -jar proofstack-cli/target/proofstack.jar doctor "$PROFILE" --public
+          if [ -n "$PROFILE_EN" ]; then java -jar proofstack-cli/target/proofstack.jar doctor "$PROFILE_EN" --public --compare "$PROFILE"; fi
 
       - name: Build site and CV
         run: |
-          ARGS=(build "$PROFILE" --out dist --with-cv --cv-link cv/cv.pdf --site-url "$SITE_URL")
+          mkdir public-build
+          OPTIONS=(--theme "$THEME")
+          if [ -n "$FEATURED" ]; then OPTIONS+=(--featured "$FEATURED"); fi
+          if [ -n "$MEDIA" ]; then OPTIONS+=(--media "$MEDIA"); fi
+          if [ -n "$CV_VARIANT" ]; then OPTIONS+=(--cv-variant "$CV_VARIANT"); fi
+          ARGS=(build "$PROFILE" --out public-build --with-cv "${OPTIONS[@]}" --project-pages --hide-web "phone${HIDE_WEB:+,$HIDE_WEB}" --hide-cv "phone${HIDE_CV:+,$HIDE_CV}" --audit-cv --site-url "$SITE_URL")
           if [ -n "$ASSISTANT_URL" ]; then ARGS+=(--assistant-url "$ASSISTANT_URL"); fi
           if [ -n "$PROFILE_EN" ]; then
             java -jar proofstack-cli/target/proofstack.jar "${ARGS[@]}" --alternate en=en/
-            EN_ARGS=(build "$PROFILE_EN" --out dist/en --with-cv --cv-link cv/cv.pdf --alternate es=../ --site-url "${SITE_URL}en/")
+            EN_ARGS=(build "$PROFILE_EN" --out public-build/en --with-cv "${OPTIONS[@]}" --project-pages --hide-web "phone${HIDE_WEB:+,$HIDE_WEB}" --hide-cv "phone${HIDE_CV:+,$HIDE_CV}" --audit-cv --alternate es=../ --site-url "${SITE_URL}en/")
             if [ -n "$ASSISTANT_URL" ]; then EN_ARGS+=(--assistant-url "$ASSISTANT_URL"); fi
             java -jar proofstack-cli/target/proofstack.jar "${EN_ARGS[@]}"
           else
             java -jar proofstack-cli/target/proofstack.jar "${ARGS[@]}"
           fi
-      # The site links to cv/cv.pdf: print it with the Chrome that GitHub-hosted runners already have.
-      - name: CV to PDF
-        run: |
-          for dir in dist dist/en; do
-            [ -f "$dir/cv/cv.html" ] || continue
-            google-chrome --headless=new --disable-gpu --no-sandbox --no-pdf-header-footer \
-              --print-to-pdf="$dir/cv/cv.pdf" "file://$PWD/$dir/cv/cv.html"
-            test -s "$dir/cv/cv.pdf"
-          done
       # The preview card is the top of the page itself, at the size LinkedIn asks for.
       - name: Link preview image
         run: |
-          for dir in dist dist/en; do
+          for dir in public-build public-build/en; do
             [ -f "$dir/index.html" ] || continue
             google-chrome --headless=new --disable-gpu --no-sandbox --hide-scrollbars --force-prefers-reduced-motion \
               --window-size=1200,627 --screenshot="$dir/preview.png" "file://$PWD/$dir/index.html"
             test -s "$dir/preview.png"
           done
       - name: Guide
-        run: cp -r docs/guide dist/guide
+        run: cp -r docs/guide public-build/guide
+      - name: Check publication manifest and local links
+        run: java -jar proofstack-cli/target/proofstack.jar doctor "$PROFILE" --public --site public-build
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
-          path: dist
+          path: public-build
 
   deploy:
     needs: build

@@ -19,13 +19,13 @@
     </ul>
     {{/hasContact}}
   </header>
-  {{#summary}}
+<!-- section -->  {{#summary}}
   <section>
     <h2>{{t.profile}}</h2>
     <p>{{.}}</p>
   </section>
   {{/summary}}
-  {{#hasSkills}}
+<!-- section -->  {{#hasSkills}}
   <section>
     <h2>{{t.skills}}</h2>
     <ul class="skills">
@@ -33,7 +33,7 @@
     </ul>
   </section>
   {{/hasSkills}}
-  {{#hasJobs}}
+<!-- section -->  {{#hasJobs}}
   <section>
     <h2>{{t.experience}}</h2>
     {{#mainJobs}}
@@ -48,7 +48,7 @@
     {{/mainJobs}}
   </section>
   {{/hasJobs}}
-  {{#hasOtherJobs}}
+<!-- section -->  {{#hasOtherJobs}}
   <section>
     <h2>{{t.otherExperience}}</h2>
     <ul class="other">
@@ -56,23 +56,23 @@
     </ul>
   </section>
   {{/hasOtherJobs}}
-  {{#hasProjects}}
+<!-- section -->  {{#hasProjects}}
   <section>
     <h2>{{t.projects}}</h2>
     {{#projects}}
     <article class="entry">
       <div class="entry__head">
         <h3><span class="role">{{name}}</span></h3>
-        {{#hasLink}}<p class="meta"><a href="{{linkUrl}}">{{#linkLabel}}{{.}}{{/linkLabel}}{{^linkLabel}}{{linkUrl}}{{/linkLabel}}</a></p>{{/hasLink}}
       </div>
       <p>{{summary}}</p>
-      {{#result}}<p class="result"><span class="label">{{t.result}}:</span> {{.}}</p>{{/result}}
       {{#stack}}<p class="tech"><span class="label">{{t.stack}}:</span> {{.}}</p>{{/stack}}
+      {{#result}}<p class="result"><span class="label">{{t.result}}:</span> {{.}}</p>{{/result}}
+      {{#hasLink}}<p class="meta"><a href="{{linkUrl}}">{{#linkLabel}}{{.}}{{/linkLabel}}{{^linkLabel}}{{linkUrl}}{{/linkLabel}}</a></p>{{/hasLink}}
     </article>
     {{/projects}}
   </section>
   {{/hasProjects}}
-  {{#hasStudies}}
+<!-- section -->  {{#hasStudies}}
   <section>
     <h2>{{t.education}}</h2>
     {{#studies}}
@@ -86,7 +86,7 @@
     {{/studies}}
   </section>
   {{/hasStudies}}
-  {{#hasCertifications}}
+<!-- section -->  {{#hasCertifications}}
   <section>
     <h2>{{t.certifications}}</h2>
     <ul>
@@ -94,7 +94,7 @@
     </ul>
   </section>
   {{/hasCertifications}}
-  {{#hasLanguages}}
+<!-- section -->  {{#hasLanguages}}
   <section>
     <h2>{{t.languages}}</h2>
     <ul class="langs">
@@ -102,6 +102,6 @@
     </ul>
   </section>
   {{/hasLanguages}}
-</main>
+<!-- section --></main>
 </body>
 </html>

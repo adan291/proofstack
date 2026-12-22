@@ -105,9 +105,39 @@ final class StudioCommand implements Callable<Integer> {
         Path file = profile.toAbsolutePath().normalize();
         YamlProfileSource source = new YamlProfileSource();
         StudioServer server = new StudioServer(new ProfileEditingService(new YamlProfileDocumentStore(file)),
-                () -> source.load(file), new ArchitectureThemeRenderer(), new CvRenderer(), schema(), port,
+                () -> source.load(file), ContactPolicy.filter(new ArchitectureThemeRenderer(), ContactPolicy.publicFields("")),
+                ContactPolicy.filter(new CvRenderer(), ContactPolicy.publicFields("")), schema(), port,
                 imports(env, log, file), assistant(env), translation(file));
         try {
+            server.enableInspection(GitHubProjectSource.fromEnvironment(env)::inspect);
+            server.enableJobReview((document, markdown, text) -> {
+                var profileDraft = new YamlProfileJsonCodec().parse(document);
+                var offer = dev.proofstack.adapter.out.cv.JobOffer.parse(text);
+                return dev.proofstack.adapter.out.cv.JobFit.of(profileDraft, offer).review(profileDraft, markdown, offer);
+            });
+            server.enablePrinting(CvAudit::printDraft);
+            server.enableDrafts((document, options) -> {
+                var draft = new YamlProfileJsonCodec().parse(document);
+                var prefs = new java.util.Properties();
+                try {
+                    prefs.load(new java.io.StringReader(options));
+                } catch (IOException e) {
+                    throw new java.io.UncheckedIOException(e);
+                }
+                var theme = ArchitectureThemeRenderer.Theme.valueOf(prefs.getProperty("theme", "architecture"));
+                prefs.remove("theme");
+                var top = java.util.Arrays.stream(prefs.getProperty("featured", "").split(","))
+                        .map(String::strip).filter(s -> !s.isEmpty()).toList();
+                prefs.remove("featured");
+                var webHidden = ContactPolicy.publicFields(prefs.getProperty("hideWeb", ""));
+                var cvHidden = ContactPolicy.publicFields(prefs.getProperty("hideCv", ""));
+                prefs.remove("hideWeb");
+                prefs.remove("hideCv");
+                var config = CvPreferences.options(prefs);
+                return new SiteWithCvRenderer(ContactPolicy.filter(
+                        new ArchitectureThemeRenderer(null, "cv/cv.html", Map.of(), null, true, theme, null, top), webHidden),
+                        ContactPolicy.filter(new CvRenderer(config), cvHidden)).render(draft);
+            });
             server.start();
             return server;
         } catch (RuntimeException e) {

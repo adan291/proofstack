@@ -144,6 +144,23 @@
         "links": { "type": "array", "items": { "$ref": "#/$defs/link" } },
         "areas": { "type": "array", "items": { "$ref": "#/$defs/area" }, "uniqueItems": true },
         "evidence": { "$ref": "#/$defs/idList" },
+        "showcase": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "status": { "$ref": "#/$defs/shortText" },
+            "kind": { "$ref": "#/$defs/shortText" },
+            "authorship": { "$ref": "#/$defs/shortText" },
+            "contribution": { "$ref": "#/$defs/text" },
+            "decision": { "$ref": "#/$defs/text" },
+            "request": { "$ref": "#/$defs/text" },
+            "response": { "$ref": "#/$defs/text" }
+          }
+        },
+        "personal": {
+          "type": "boolean",
+          "description": "Label as a personal project only when explicitly selected by the author."
+        },
         "featured": {
           "type": "boolean",
           "description": "Show this project in Featured projects. When no project is marked, the site picks the best documented ones."

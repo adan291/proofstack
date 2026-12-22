@@ -42,7 +42,7 @@ public record UiText(
 
     /** Label of the CV link in the hero. */
     String downloadCv() {
-        return "es".equals(locale.getLanguage()) ? "Descargar CV" : "Download CV";
+        return "es".equals(locale.getLanguage()) ? "Descargar PDF" : "Download CV";
     }
 
     /** Title of the featured projects shown right after the hero. */
