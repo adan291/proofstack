@@ -10,26 +10,29 @@ Revisión del commit `c0906f6` · 21 de diciembre de 2026 · Propuesta para las 
 
 [Guía de uso y comandos](guia-versiones.md) · [Especificación](specs/proofstack-cv-portfolio/requirements.md)
 
-Se conserva el diagnóstico de partida debajo. Las 30 tareas de implementación tienen cobertura funcional local. Las 12 últimas se detallan en la [guía de uso](guia-versiones.md). Las casillas se refieren al código y a las comprobaciones locales. Siguen pendientes las validaciones externas de los criterios de cierre, en particular el despliegue, las cuentas reales y las pruebas con cinco personas.
+Se conserva el diagnóstico de partida debajo. Las 30 tareas de implementación tienen cobertura funcional local. Las 12 últimas se detallan en la [guía de uso](guia-versiones.md). Las casillas se refieren al código y a las comprobaciones locales. Se validaron la cuenta real de GitHub y el despliegue en Pages. Quedan las pruebas con cinco personas y en equipos limpios.
 
 | Fase | Entregado y comprobado localmente | Pendiente |
 |---|---|---|
-| 9 | Filtros para web y CV por separado, salida privada, control del YAML antes de publicar, validación de enlaces y exclusión del teléfono en índices de preguntas y MCP. | Los controles detectan patrones conocidos. Hay que revisar texto libre, permisos, imágenes y metadatos. Falta el despliegue real. |
+| 9 | Filtros para web y CV por separado, salida privada, control del YAML antes de publicar, validación de enlaces y exclusión del teléfono en índices de preguntas y MCP. | Los controles detectan patrones conocidos. Hay que revisar texto libre, permisos, imágenes y metadatos. |
 | 10 | Versiones, selección por ID, orden, historial, importación de preferencias, comparación, vista de borrador y ZIP. | El historial es de la pestaña. La copia duradera es el archivo de variante. |
 | 11 | Destacados configurables, índice con fuentes y proyectos personales, filtros por origen y búsquedas compartibles. | El autor identifica los proyectos personales. La aparición de una tecnología en un proyecto no atribuye su uso a una persona concreta. |
-| 12 | Seis estilos, foto opcional y QR del contacto. Vista paginada, avisos de extensión, texto de PDF y Word contrastado con Markdown. Prueba de márgenes y páginas vacías en seis estilos. | Comparar con el entorno de CI. Word usa estilos nativos. La auditoría tolera cambios de puntuación y no certifica compatibilidad con ATS externos. |
-| 13 | Análisis bajo demanda, revisión fija, caché temporal, lectura acotada de módulos y manifiestos, última versión, sugerencias de portada, ficha manual de autoría y asociación explícita de enlaces antiguos por ID. | Pruebas con servidor simulado. Falta validar con un repositorio remoto real. No se deduce autoría de los commits. |
+| 12 | Seis estilos, foto opcional y QR del contacto. Vista paginada, avisos de extensión, texto de PDF y Word contrastado con Markdown. Prueba de márgenes y páginas vacías en seis estilos. | Word usa estilos nativos. La auditoría tolera cambios de puntuación y no certifica compatibilidad con ATS externos. |
+| 13 | Análisis bajo demanda, revisión fija, caché temporal, lectura acotada de módulos y manifiestos, última versión, sugerencias de portada, ficha manual de autoría y asociación explícita de enlaces antiguos por ID. | Se probaron un servidor simulado y el repositorio real de Proofstack. No se deduce autoría de los commits. |
 | 14 | Fichas públicas con decisiones técnicas y ejemplos de API, enlaces a OpenAPI, diagramas, GIF desplegable y vídeo local. Seis temas con estilos comunes, color automático, claro y oscuro. Pruebas de contraste, teclado, ampliación y anchura. | La galería se configura mediante manifiesto local. Las comprobaciones automáticas no sustituyen una auditoría manual de accesibilidad y derechos de publicación. |
 | 15 | Comparación con la oferta en Studio y CLI, requisitos compuestos, equivalencias y nivel por idioma, prioridades editables, sugerencias con fuente y línea, avisos editoriales y comparación de hechos por idioma. Importación de texto revisable de DOCX y Markdown. | La importación ayuda a componer titular y resumen. No reconstruye la trayectoria. Matching heurístico y comparación estructural, sin evaluación semántica general. |
 | 16 | El asistente conduce a diseño, privacidad y descarga. ZIP portátil de Windows con lanzadores, demostración, guía y contrato de temas. Prueba sin Java externo. | Firmado, actualización en equipos limpios, otros sistemas operativos y prueba cronometrada con cinco personas. |
 
-**Evidencia local**
+**Validaciones locales y en GitHub**
 
 - Maven con el perfil e2e ejecutó 487 pruebas ordinarias y 65 de navegador. Las 552 pasaron sin omisiones.
 - El ejecutable portátil compiló el portfolio de 42 archivos en dos idiomas. Ambos perfiles pasaron doctor con --public y los enlaces locales pasaron la revisión. Los dos ZIP superaron la lectura íntegra.
 - Se revisaron las siete páginas de los cuatro documentos. Una página en la variante breve y dos en las variantes backend ES, backend EN y backend ES con QR. El QR se decodificó desde el PDF rasterizado y coincide con el enlace GitHub del perfil.
 - La oferta de prueba pide Java, Spring Boot, inglés B2, Kafka y Kubernetes. El perfil declara inglés B1. El informe distingue ese nivel de los requisitos sin mención y conserva el CV sin añadir competencias.
-- No se hicieron despliegues ni operaciones contra cuentas reales. Los resultados históricos de las secciones siguientes describen el punto de partida.
+- La importación pública de Proofstack añadió un proyecto a un perfil de prueba. La segunda ejecución sobre la revisión 58cf02f dejó el YAML idéntico. La revisión de 11 asociaciones no propuso cambios al repetirse. El análisis del repositorio fue parcial por el límite de lectura de manifiestos.
+- El [despliegue en Pages](https://github.com/adan291/proofstack/actions/runs/51200137596) publicó 46 archivos con HTTP 200. Los 42 archivos distintos de PDF y capturas coincidieron byte por byte con el ensayo local. Se validaron texto y extensión de los dos PDF descargados.
+
+Los resultados históricos de las secciones siguientes describen el punto de partida.
 
 ## 1. Qué existía antes de esta implementación
 
