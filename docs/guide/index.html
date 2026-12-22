@@ -99,7 +99,7 @@ git push</code></pre>
       </article>
       <article class="card">
         <h3>Se mantiene solo</h3>
-        <p>Cada <code>git push</code> publica. Cada lunes llega un pull request con tus repos nuevos, y cada tres meses una issue para traer LinkedIn.</p>
+        <p>Cada <code>git push</code> publica. Cada lunes se comprueba si hay repositorios nuevos, y cada tres meses una issue para traer LinkedIn.</p>
       </article>
     </div>
   </section>
@@ -136,7 +136,7 @@ git push</code></pre>
     <ol class="rules">
       <li><strong>Nada inventado.</strong> El CV y la web solo dicen lo que pone tu perfil. Si un modelo de IA añade un número que no está en tu perfil, sale marcado como aviso.</li>
       <li><strong>Nada a medias.</strong> Cualquier <code>TODO</code> o enlace de ejemplo bloquea la publicación.</li>
-      <li><strong>Tu fichero manda.</strong> Lo importado nunca pisa tus proyectos ni tus evidencias. Studio no guarda nada hasta que pulses <em>Guardar</em>, y la sincronización semanal te lo propone en un pull request.</li>
+      <li><strong>Tu fichero manda.</strong> Lo importado nunca pisa tus proyectos ni tus evidencias. Studio no guarda nada hasta que pulses <em>Guardar</em>, y la sincronización semanal genera un borrador revisable.</li>
       <li><strong>Tus datos privados, privados.</strong> El email solo aparece si lo escribes tú, y el teléfono nunca se publica. Las claves de LinkedIn se guardan en tu carpeta de usuario, nunca en el repositorio.</li>
     </ol>
     <p class="note">Por dentro: Java 25 con arquitectura hexagonal. Un núcleo sin frameworks y un adaptador por cada entrada y cada salida; ArchUnit comprueba esas reglas en cada build. Las decisiones están en <code>docs/adr</code>.</p>
@@ -257,9 +257,9 @@ git push</code></pre>
       </li>
       <li class="step">
         <h3>Deja que se mantenga solo</h3>
-        <p><strong>Settings → Actions → General → Workflow permissions</strong>, marca <em>Allow GitHub Actions to create and approve pull requests</em>. Con eso, el workflow <em>Sync profile</em>:</p>
+        <p>Para recibir borradores sin abrir PR, configura <code>PROOFSTACK_SYNC_MODE=artifact</code>. Activa <code>PROOFSTACK_REVIEW_GITHUB=true</code> para revisar también cambios de metadatos. El flujo <em>Sync profile</em> funciona así.</p>
         <ul>
-          <li><strong>cada lunes</strong> te abre un pull request con tus repositorios públicos nuevos, como proyectos en borrador;</li>
+          <li><strong>cada lunes</strong> prepara un borrador si hay cambios.</li>
           <li><strong>cada tres meses</strong> te abre una issue para que traigas LinkedIn desde Studio. LinkedIn no deja que un workflow lea tu perfil sin ti.</li>
         </ul>
         <p class="tip">Mientras un proyecto tenga <code>TODO</code>, <code>doctor</code> bloquea el despliegue: aceptar el pull request sin completarlo no cambia tu web.</p>
@@ -270,7 +270,7 @@ git push</code></pre>
       <thead><tr><th scope="col">Workflow</th><th scope="col">Cuándo</th><th scope="col">Qué hace</th></tr></thead>
       <tbody>
         <tr><td><em>Deploy portfolio</em></td><td>Cada push a <code>main</code></td><td>Publica la web, el CV en PDF y Word, y esta guía</td></tr>
-        <tr><td><em>Sync profile</em></td><td>Cada lunes y cada tres meses</td><td>Pull request con repos nuevos e issue de LinkedIn</td></tr>
+        <tr><td><em>Sync profile</em></td><td>Cada lunes y cada tres meses</td><td>Borrador de GitHub e issue de LinkedIn</td></tr>
         <tr><td><em>CI</em></td><td>Cada push a <code>main</code> y cada pull request</td><td>Compila y pasa los tests</td></tr>
         <tr><td><em>Release CLI</em></td><td>Cada tag <code>v*</code></td><td>Publica <code>proofstack.jar</code></td></tr>
       </tbody>
@@ -337,8 +337,8 @@ git push                                               <span class="c"># la web 
 
     <article class="recipe">
       <h3>Añadir tus repos nuevos de GitHub</h3>
-      <p><strong>No tienes que hacer nada.</strong> Cada lunes, el workflow <em>Sync profile</em> busca tus repositorios públicos nuevos y te abre un pull request con ellos como proyectos en borrador. Complétalos (problema, solución, resultado) o bórralos, y acepta el pull request. Mientras queden <code>TODO</code>, la web no cambia.</p>
-      <p>Para que pueda abrir el pull request, activa una vez <em>Settings → Actions → General → Workflow permissions → Allow GitHub Actions to create and approve pull requests</em>.</p>
+      <p><strong>No tienes que hacer nada.</strong> Cada lunes, <em>Sync profile</em> busca tus repositorios públicos nuevos. Si hay cambios, descarga <code>profile-review</code> en Actions antes de 14 días. Revisa las diferencias, completa los proyectos y conserva la referencia de GitHub junto al perfil. Mientras queden <code>TODO</code>, la web no cambia.</p>
+      <p>Solo si quieres PR automáticas, quita la variable <code>PROOFSTACK_SYNC_MODE</code> y activa <em>Settings → Actions → General → Workflow permissions → Allow GitHub Actions to create and approve pull requests</em>.</p>
       <p>Si no quieres esperar al lunes: botón <em>Traer repos de GitHub</em> en Studio, <em>Actions → Sync profile → Run workflow</em> en GitHub, o <code>./proofstack setup</code>. Un repositorio que no quieras mostrar nunca va en <code>github-ignore.txt</code>, junto a tu perfil, una línea por repositorio.</p>
     </article>
 
@@ -467,7 +467,7 @@ git push origin main v0.8.0</code></pre>
       <dt><em>Traer de LinkedIn</em> dice que no está configurado</dt>
       <dd>Ejecuta una vez <code>./proofstack setup profiles/tu-nombre</code> y pega el <em>Client ID</em> y el <em>Client Secret</em> de tu app de LinkedIn. Cómo crear la app: <code>docs/linkedin-api.md</code>.</dd>
       <dt><em>Sync profile</em> falla al crear el pull request</dt>
-      <dd>Falta el permiso <em>Settings → Actions → General → Allow GitHub Actions to create and approve pull requests</em>. La rama <code>proofstack/sync-github</code> ya tiene los cambios: puedes abrir el pull request a mano.</dd>
+      <dd>Falta el permiso <em>Settings → Actions → General → Allow GitHub Actions to create and approve pull requests</em>. Descarga el borrador de la ejecución y usa <code>PROOFSTACK_SYNC_MODE=artifact</code> para no necesitar ese permiso.</dd>
       <dt>Un repositorio que no quiero vuelve a salir</dt>
       <dd>Añade su nombre, una línea por repositorio, a <code>github-ignore.txt</code>, junto a tu <code>profile.yaml</code>. <code>setup</code> lo hace solo con los que descartas.</dd>
       <dt>LinkedIn responde 401</dt>

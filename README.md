@@ -70,7 +70,7 @@ Antes del primer `git push`, configura GitHub Pages: son dos ajustes, explicados
 ### Automatización: se mantiene solo
 
 - **Cada `git push`** publica la web, el CV y esta guía en GitHub Pages.
-- **Cada lunes** te llega un pull request con tus repositorios nuevos de GitHub.
+- **Cada lunes** se prepara un borrador descargable con tus repositorios nuevos de GitHub. La apertura de PR es opcional.
 - **Cada tres meses** te llega una issue para traer LinkedIn. LinkedIn no permite que un programa lea tu perfil sin que tú lo autorices.
 
 ### Extras opcionales
@@ -205,14 +205,14 @@ La primera vez, en tu repositorio de GitHub:
 
 1. **Settings → Pages → Source:** *GitHub Actions*.
 2. **Settings → Secrets and variables → Actions → Variables → Repository variables:** `PROOFSTACK_PROFILE` = `profiles/tu-nombre/profile.yaml`. Tiene que ser una variable de repositorio, no de un *environment*.
-3. **Settings → Actions → General → Workflow permissions:** marca *Allow GitHub Actions to create and approve pull requests*. Hace falta para el pull request semanal.
+3. Para recibir solo borradores, define PROOFSTACK_SYNC_MODE con el valor artifact. La [guía de sincronización](docs/guia-versiones.md#sincronización-semanal) explica cómo revisar los cambios y activar PR opcionales.
 
 Después, los workflows trabajan solos:
 
 | Workflow | Cuándo | Qué hace |
 |---|---|---|
 | *Deploy portfolio* | Cada push a `main` | Pasa `doctor`, construye la web y el CV, genera el PDF y publica en `https://<usuario>.github.io/<repo>/` |
-| *Sync profile* | Cada lunes | Abre un pull request con tus repositorios públicos nuevos como proyectos en borrador |
+| *Sync profile* | Cada lunes | Genera un borrador si hay cambios y, opcionalmente, propone una PR |
 | *Sync profile* | Cada tres meses | Abre una issue para que traigas LinkedIn desde Studio |
 | *CI* | Cada push a `main` y cada pull request | Compila y pasa los tests y las reglas de arquitectura |
 | *Release CLI* | Cada tag `v*` | Publica `proofstack.jar` con su SHA-256 |
