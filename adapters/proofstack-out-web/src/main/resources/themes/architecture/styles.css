@@ -1,7 +1,7 @@
 /* Proofstack — "architecture" theme. A career rendered as a system diagram. */
 :root {
   --bg: #0b1020;
-  --band: rgba(18,26,46,.6);
+  --band: transparent;
   --surface: #121a2e;
   --surface-2: #18233d;
   --border: #2a3a5e;
@@ -509,7 +509,11 @@ button.btn { background: none; cursor: pointer; }
 .project-page figcaption { color:var(--muted); }
 .project-page .card { margin-block:1.2rem; }
 #tech-origin:not([hidden]), #tech-filter:not([hidden]) { display:grid; gap:.5rem; margin-bottom:1rem; color:var(--muted); }
-.tech-row small { display:block; color:var(--muted); }
+.tech-row small { display:none; color:var(--muted); }
+#tech-list.is-filtering .tech-row small { display:block; }
+.tech-row.is-extra { display:none !important; }
+#tech-list.is-all .tech-row.is-extra, #tech-list.is-filtering .tech-row.is-extra:not([hidden]) { display:grid !important; }
+.tech-more { margin-top:.75rem; }
 .tech-row [data-source] { min-width:0; }
 #tech-share:not([hidden]) { display:inline-block; margin-bottom:1rem; }
 #tech-source, #tech-search { min-width:0; padding:.85rem 1rem; border:1px solid var(--border); border-radius:var(--radius);

@@ -72,6 +72,8 @@
     var pointer = { x: -9999, y: -9999 };
     var width = 0, height = 0, frame = 0;
     var LINK = 130;
+    // The background is decorative and very slow; with reduced motion it drifts even slower instead of disappearing.
+    var speed = reducedMotion ? .08 : .3;
     function resize() {
       var ratio = Math.min(window.devicePixelRatio || 1, 2);
       width = window.innerWidth;
@@ -80,11 +82,11 @@
       canvas.height = height * ratio;
       ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
       // Link distance grows with the screen so wide desktops still form shapes, not loose dots.
-      LINK = Math.max(130, Math.min(220, Math.sqrt(width * height) / 6));
-      var wanted = Math.max(28, Math.min(110, Math.round(width * height / 14000)));
+      LINK = Math.max(120, Math.min(170, Math.sqrt(width * height) / 8));
+      var wanted = Math.max(24, Math.min(70, Math.round(width * height / 22000)));
       while (points.length < wanted) {
         points.push({ x: Math.random() * width, y: Math.random() * height,
-                      vx: (Math.random() - .5) * .3, vy: (Math.random() - .5) * .3 });
+                      vx: (Math.random() - .5) * speed, vy: (Math.random() - .5) * speed });
       }
       points.length = wanted;
     }
@@ -100,7 +102,7 @@
           var q = points[j];
           var d = Math.hypot(p.x - q.x, p.y - q.y);
           if (d < LINK) {
-            ctx.strokeStyle = 'rgba(124,196,255,' + (0.45 * (1 - d / LINK)).toFixed(3) + ')';
+            ctx.strokeStyle = 'rgba(124,196,255,' + (0.3 * (1 - d / LINK)).toFixed(3) + ')';
             ctx.beginPath();
             ctx.moveTo(p.x, p.y);
             ctx.lineTo(q.x, q.y);
@@ -118,19 +120,18 @@
         ctx.fillStyle = 'rgba(124,196,255,.85)';
         ctx.fillRect(p.x - 1.5, p.y - 1.5, 3, 3);
       }
-      // With reduced motion the network is drawn once, still and without following the pointer.
-      if (!reducedMotion) frame = requestAnimationFrame(draw);
+      frame = requestAnimationFrame(draw);
     }
-    window.addEventListener('resize', function () { resize(); if (reducedMotion) draw(); });
+    window.addEventListener('resize', resize);
     window.addEventListener('pointermove', function (e) { pointer.x = e.clientX; pointer.y = e.clientY; });
     document.addEventListener('pointerleave', function () { pointer.x = pointer.y = -9999; });
     // Stop drawing while the tab is hidden.
     document.addEventListener('visibilitychange', function () {
       cancelAnimationFrame(frame);
-      if (!document.hidden && !reducedMotion) frame = requestAnimationFrame(draw);
+      if (!document.hidden) frame = requestAnimationFrame(draw);
     });
     resize();
-    if (reducedMotion) draw(); else frame = requestAnimationFrame(draw);
+    frame = requestAnimationFrame(draw);
   }
   // Cards and nodes: light that follows the pointer, plus a small tilt. CSS variables only, no inline styles.
   function setUpTilt() {
@@ -284,6 +285,22 @@
   input.value = url.searchParams.get('tech') || '';
   source.value = url.searchParams.get('origin') || 'all';
   if (!source.value) source.value = 'all';
+  var list = document.getElementById('tech-list');
+  var rows = list.querySelectorAll('.tech-row');
+  var FIRST = 10;
+  if (rows.length > FIRST) {
+    Array.prototype.forEach.call(rows, function (row, i) { if (i >= FIRST) row.classList.add('is-extra'); });
+    var more = document.createElement('button');
+    more.type = 'button';
+    more.className = 'btn tech-more';
+    var showAll = document.documentElement.lang.indexOf('es') === 0 ? 'Ver todas (' + rows.length + ')' : 'Show all (' + rows.length + ')';
+    var showLess = document.documentElement.lang.indexOf('es') === 0 ? 'Ver menos' : 'Show less';
+    more.textContent = showAll;
+    more.addEventListener('click', function () {
+      more.textContent = list.classList.toggle('is-all') ? showLess : showAll;
+    });
+    list.insertBefore(more, document.getElementById('tech-empty'));
+  }
   function normalize(value) {
     return value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
       .replace(/\bk8s\b/g, 'kubernetes').replace(/\bnodejs\b/g, 'node.js').replace(/\bpostgres\b/g, 'postgresql');
@@ -304,7 +321,9 @@
     });
     document.getElementById('tech-empty').hidden = found;
     var active = query || source.value !== 'all';
-    if (active) document.getElementById('tech-list').open = true;
+    if (active) list.open = true;
+    list.classList.toggle('is-filtering', !!active);
+    if (more) more.hidden = !!active;
     share.hidden = !active;
     var link = new URL(location.href);
     link.search = '';
