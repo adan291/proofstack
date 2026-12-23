@@ -1,5 +1,11 @@
 name: Clean installation
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      macos_intel:
+        description: "Use macOS Intel instead of Apple Silicon"
+        type: boolean
+        default: false
 permissions:
   contents: read
 
@@ -8,7 +14,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, ubuntu-latest, macos-latest]
+        os:
+          - windows-latest
+          - ubuntu-latest
+          - ${{ inputs.macos_intel && 'macos-26-intel' || 'macos-latest' }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     steps:
