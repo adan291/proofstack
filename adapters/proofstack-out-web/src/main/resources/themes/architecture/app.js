@@ -63,17 +63,16 @@
   }
 
   var reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  // Background: a slow network of points that links up near the pointer. Purely decorative.
+  // Background: a slow network of points whose links form and break as they drift. Purely decorative.
   function setUpBackground() {
     var canvas = document.querySelector('[data-fx-bg]');
     if (!canvas || !canvas.getContext) return;
     var ctx = canvas.getContext('2d');
     var points = [];
-    var pointer = { x: -9999, y: -9999 };
     var width = 0, height = 0, frame = 0;
     var LINK = 130;
-    // The background is decorative and very slow; with reduced motion it drifts even slower instead of disappearing.
-    var speed = reducedMotion ? .08 : .3;
+    // Decorative: the points drift on their own so the constellations keep changing. It ignores the pointer.
+    var speed = reducedMotion ? .15 : .35;
     function resize() {
       var ratio = Math.min(window.devicePixelRatio || 1, 2);
       width = window.innerWidth;
@@ -109,22 +108,12 @@
             ctx.stroke();
           }
         }
-        var m = Math.hypot(p.x - pointer.x, p.y - pointer.y);
-        if (m < LINK * 1.4) {
-          ctx.strokeStyle = 'rgba(158,240,196,' + (0.55 * (1 - m / (LINK * 1.4))).toFixed(3) + ')';
-          ctx.beginPath();
-          ctx.moveTo(p.x, p.y);
-          ctx.lineTo(pointer.x, pointer.y);
-          ctx.stroke();
-        }
         ctx.fillStyle = 'rgba(124,196,255,.85)';
         ctx.fillRect(p.x - 1.5, p.y - 1.5, 3, 3);
       }
       frame = requestAnimationFrame(draw);
     }
     window.addEventListener('resize', resize);
-    window.addEventListener('pointermove', function (e) { pointer.x = e.clientX; pointer.y = e.clientY; });
-    document.addEventListener('pointerleave', function () { pointer.x = pointer.y = -9999; });
     // Stop drawing while the tab is hidden.
     document.addEventListener('visibilitychange', function () {
       cancelAnimationFrame(frame);
