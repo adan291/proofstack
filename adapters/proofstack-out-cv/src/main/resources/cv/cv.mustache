@@ -67,7 +67,7 @@
       <p>{{summary}}</p>
       {{#stack}}<p class="tech"><span class="label">{{t.stack}}:</span> {{.}}</p>{{/stack}}
       {{#result}}<p class="result"><span class="label">{{t.result}}:</span> {{.}}</p>{{/result}}
-      {{#hasLink}}<p class="meta"><a href="{{linkUrl}}">{{#linkLabel}}{{.}}{{/linkLabel}}{{^linkLabel}}{{linkUrl}}{{/linkLabel}}</a></p>{{/hasLink}}
+      {{#hasLink}}<p class="meta">{{#linkLabel}}{{.}}: {{/linkLabel}}<a href="{{linkUrl}}">{{linkUrl}}</a></p>{{/hasLink}}
     </article>
     {{/projects}}
   </section>

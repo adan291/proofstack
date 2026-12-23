@@ -79,7 +79,9 @@
       canvas.width = width * ratio;
       canvas.height = height * ratio;
       ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-      var wanted = Math.min(60, Math.round(width * height / 20000));
+      // Link distance grows with the screen so wide desktops still form shapes, not loose dots.
+      LINK = Math.max(130, Math.min(220, Math.sqrt(width * height) / 6));
+      var wanted = Math.max(28, Math.min(110, Math.round(width * height / 14000)));
       while (points.length < wanted) {
         points.push({ x: Math.random() * width, y: Math.random() * height,
                       vx: (Math.random() - .5) * .3, vy: (Math.random() - .5) * .3 });
@@ -98,7 +100,7 @@
           var q = points[j];
           var d = Math.hypot(p.x - q.x, p.y - q.y);
           if (d < LINK) {
-            ctx.strokeStyle = 'rgba(124,196,255,' + (0.2 * (1 - d / LINK)).toFixed(3) + ')';
+            ctx.strokeStyle = 'rgba(124,196,255,' + (0.45 * (1 - d / LINK)).toFixed(3) + ')';
             ctx.beginPath();
             ctx.moveTo(p.x, p.y);
             ctx.lineTo(q.x, q.y);
@@ -107,14 +109,14 @@
         }
         var m = Math.hypot(p.x - pointer.x, p.y - pointer.y);
         if (m < LINK * 1.4) {
-          ctx.strokeStyle = 'rgba(158,240,196,' + (0.35 * (1 - m / (LINK * 1.4))).toFixed(3) + ')';
+          ctx.strokeStyle = 'rgba(158,240,196,' + (0.55 * (1 - m / (LINK * 1.4))).toFixed(3) + ')';
           ctx.beginPath();
           ctx.moveTo(p.x, p.y);
           ctx.lineTo(pointer.x, pointer.y);
           ctx.stroke();
         }
-        ctx.fillStyle = 'rgba(124,196,255,.6)';
-        ctx.fillRect(p.x - 1, p.y - 1, 2, 2);
+        ctx.fillStyle = 'rgba(124,196,255,.85)';
+        ctx.fillRect(p.x - 1.5, p.y - 1.5, 3, 3);
       }
       frame = requestAnimationFrame(draw);
     }

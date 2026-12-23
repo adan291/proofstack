@@ -68,7 +68,8 @@ final class CvMarkdown {
                                 md.append("- ").append(t.result()).append(": ").append(p.result()).append('\n');
                             }
                             if (p.hasLink()) {
-                                md.append("- [").append(p.linkLabel().isEmpty() ? p.linkUrl() : p.linkLabel()).append("](")
+                                md.append("- ").append(p.linkLabel().isEmpty() ? "" : p.linkLabel() + ": ")
+                                        .append("[").append(p.linkUrl()).append("](")
                                         .append(p.linkUrl()).append(")\n");
                             }
                             md.append('\n');

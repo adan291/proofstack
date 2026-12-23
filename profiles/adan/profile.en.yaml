@@ -90,11 +90,13 @@ experience:
     startDate: 2022-11
     current: true
     highlights:
-      - "Feature development and bug fixing in Java (backend) and React (frontend), with customer support and incident handling."
+      - "Feature development and bug fixing in Java (backend) and React (frontend), with incident support."
+      - "On joining, full-stack development with React and Spring Boot 4 on a hexagonal architecture, with DTOs and DAOs, MongoDB and JDBC data access."
       - "Microservices with Spring Boot and REST APIs with Spring MVC, on MongoDB and MySQL."
-      - Testing with JUnit and Mockito.
+      - "QA with Selenium in Java: test automation and regression testing."
+      - "Testing with JUnit and Mockito."
       - "Backend of an internal event management platform (REST API with Spring Boot, MongoDB and object storage)."
-      - Migration of applications from Tomcat 9 to Tomcat 10 (javax to jakarta).
+      - "Currently migrating applications: Maven builds, javax to jakarta, Tomcat 8 to Tomcat 9, and tables from JMesa to DataTables."
       - "Agile with Jira: 4-week sprints and daily stand-ups."
     technologies:
       - Java
@@ -107,8 +109,12 @@ experience:
       - Jenkins
       - Tomcat
       - Jakarta EE
+      - DataTables
+      - JMesa
       - Docker
       - Jira
+      - Selenium
+      - JDBC
     evidence:
       - event-platform-backend
   - id: indra
@@ -403,6 +409,8 @@ projects:
       - Java
       - Tomcat 10
       - Jakarta EE
+      - DataTables
+      - JMesa
       - Maven
     learnings:
       - "Start with an inventory of the transitive dependencies that still use javax."

@@ -97,14 +97,13 @@ experience:
     startDate: 2022-11
     current: true
     highlights:
-      - "Desarrollo de funcionalidades y resolución de errores en Java (backend) y\
-        \ React (frontend), con soporte e incidencias del cliente."
-      - "Microservicios con Spring Boot y APIs REST con Spring MVC, sobre MongoDB\
-        \ y MySQL."
-      - Pruebas con JUnit y Mockito.
-      - "Backend de una plataforma interna de gestión de eventos (API REST con Spring\
-        \ Boot, MongoDB y almacenamiento de objetos)."
-      - Migración de aplicaciones de Tomcat 9 a Tomcat 10 (javax a jakarta).
+      - "Desarrollo de funcionalidades y resolución de errores en Java (backend) y React (frontend), con soporte de incidencias."
+      - "Al incorporarme, desarrollo full stack con React y Spring Boot 4 sobre arquitectura hexagonal, con DTO y DAO, MongoDB y acceso a datos con JDBC."
+      - "Microservicios con Spring Boot y APIs REST con Spring MVC, sobre MongoDB y MySQL."
+      - "QA con Selenium en Java: automatización de pruebas y pruebas de regresión."
+      - "Pruebas con JUnit y Mockito."
+      - "Backend de una plataforma interna de gestión de eventos (API REST con Spring Boot, MongoDB y almacenamiento de objetos)."
+      - "Actualmente, migración de aplicaciones: construcción con Maven, paso de javax a jakarta, Tomcat 8 a Tomcat 9 y tablas de JMesa a DataTables."
       - "Metodología ágil con Jira: sprints de 4 semanas y dailies."
     technologies:
       - Java
@@ -117,8 +116,12 @@ experience:
       - Jenkins
       - Tomcat
       - Jakarta EE
+      - DataTables
+      - JMesa
       - Docker
       - Jira
+      - Selenium
+      - JDBC
     evidence:
       - event-platform-backend
   - id: indra
@@ -502,6 +505,8 @@ projects:
       - Java
       - Tomcat 10
       - Jakarta EE
+      - DataTables
+      - JMesa
       - Maven
     learnings:
       - Hay que empezar por un inventario de las dependencias transitivas que siguen
