@@ -4,6 +4,13 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). L
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-23
+
+- Los documentos de Word conservan las URL visibles y enlazan los contactos web, proyectos y certificados.
+- Paquetes con Java incluido para Windows x64, Linux x86_64 y macOS Intel. El JAR sigue disponible por separado.
+- El perfil de Adán incluye una variante breve de una página, galería de proyectos y revisión semanal de GitHub sin sobrescribir borradores.
+- El flujo manual de distribución prueba los paquetes antes de publicar una etiqueta. Los binarios de escritorio no están firmados.
+
 ### Añadido
 - IA: generate usa la misma configuración que el asistente de Studio cuando no se pasa --provider (~/.proofstack/ai.json o PROOFSTACK_AI_*, con cualquier proveedor), y sigue pidiendo que aceptes antes un proveedor remoto. El servicio de preguntas (proofstack-ai-service) puede responder con esa misma configuración si se arranca con PROOFSTACK_CHAT_SOURCE=settings; por defecto sigue con Ollama. Los embeddings siguen siendo de Ollama.
 - `build --site-url`: la web lleva enlace canónico y etiquetas Open Graph, para que LinkedIn muestre una tarjeta con título, resumen e imagen. El despliegue calcula la dirección (o usa la variable `PROOFSTACK_SITE_URL`) y genera `preview.png` con Chrome.
@@ -103,5 +110,6 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). L
 ### Añadido
 - Plantilla pública: `proofstack init`, `proofstack doctor` (bloquea la publicación con `TODO` o enlaces de ejemplo), workflow de Pages y releases con SHA-256 (ADR-011).
 
+[1.0.0]: https://github.com/adan291/proofstack/compare/v0.7.0...v1.0.0
 [0.7.0]: https://github.com/adan291/proofstack/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/adan291/proofstack/releases/tag/v0.6.0

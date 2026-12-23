@@ -6,7 +6,7 @@
 
     <groupId>dev.proofstack</groupId>
     <artifactId>proofstack-parent</artifactId>
-    <version>0.7.0</version>
+    <version>1.0.0</version>
     <packaging>pom</packaging>
 
     <name>Proofstack</name>

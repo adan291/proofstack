@@ -14,7 +14,13 @@ Cuando lo publiques, tu web quedará en `https://<usuario>.github.io/<repo>/` y 
 
 ## CV y portfolio personalizables
 
-La [guía de versiones](docs/guia-versiones.md) explica cómo usar Studio, exportar un ZIP, cambiar las secciones del CV y generar las fichas del portfolio. Incluye la distribución portátil para Windows.
+## Probar la aplicación sin instalar Java
+
+Descarga el archivo de tu plataforma en [Releases](../../releases/latest) y descomprímelo en una carpeta nueva. Los paquetes incluyen Java. Para probar Studio con un perfil ficticio, abre `Demo.cmd` en Windows o ejecuta `./Demo.command` desde la carpeta Proofstack en Linux x86_64 y macOS Intel. El ejemplo se guarda en tu carpeta personal. La generación de PDF requiere un navegador compatible.
+
+Los paquetes de escritorio se distribuyen sin firma ni notarización. Compara el SHA-256 del archivo con `SHA256SUMS`. Si el sistema bloquea la aplicación, usa el JAR con Java 25. En Apple Silicon usa también el JAR con Java 25 nativo.
+
+La [guía de versiones](docs/guia-versiones.md) explica cómo usar Studio, exportar un ZIP, cambiar las secciones del CV y generar las fichas del portfolio.
 
 ## Arranque rápido
 

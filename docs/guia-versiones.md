@@ -1,5 +1,11 @@
 # Cómo preparar tu CV y portfolio con Proofstack
 
+## Primer uso en Linux x86_64 y macOS Intel
+
+Extrae el archivo tar.gz en una carpeta nueva. Abre una terminal en la carpeta Proofstack y ejecuta `./Demo.command` para probar Studio. Cada inicio conserva la copia en `~/Proofstack/demo/profile.yaml`. Para generar la web y el CV de ejemplo sin abrir Studio, usa `./proofstack build example.yaml --with-cv --project-pages --out demo`. Para editar tu propio perfil usa `./proofstack studio "/ruta/a/profile.yaml"`. Guarda tus datos fuera de la distribución para conservarlos al actualizar. Finaliza el servidor con Ctrl+C.
+
+El paquete incluye Java. No está firmado ni notarizado. Si el sistema lo bloquea, puedes usar `java -jar proofstack.jar` con Java 25. Para Apple Silicon usa el JAR con Java 25 nativo.
+
 ## Primer uso en Windows
 
 Descomprime el ZIP completo en una carpeta nueva. Conserva juntas las carpetas `app` y `runtime` y el ejecutable. En esta distribución Java va incluido. Para actualizar, descomprime la versión siguiente en otra carpeta.

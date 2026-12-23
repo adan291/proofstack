@@ -1,14 +1,43 @@
-# Publishes proofstack.jar (+ SHA-256) as a GitHub release when a tag like v0.7.0 is pushed.
-# Two jobs on purpose: the build (Maven, plugins, tests) runs with a read-only token, and only the small job that
+# The build (Maven, plugins, tests) runs with a read-only token, and only the small job that
 # calls `gh release create` can write to the repository. A compromised build dependency cannot push or tag.
 name: Release CLI
 on:
+  workflow_dispatch:
   push:
     tags: ['v*']
 permissions:
   contents: read
 jobs:
+  desktop:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest, macos-26-intel]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+      - run: mvn -B -ntp -DskipTests package -pl proofstack-cli -am
+      - if: runner.os == 'Windows'
+        run: ./tools/package-windows.ps1 -Destination target
+      - if: runner.os != 'Windows'
+        run: bash tools/package-unix.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: desktop-${{ runner.os }}
+          path: |
+            target/Proofstack-*.tar.gz
+            target/Proofstack-*.zip
+          if-no-files-found: error
+          retention-days: 3
   build:
+    needs: desktop
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -22,6 +51,7 @@ jobs:
           java-version: '25'
           cache: maven
       - name: Tag matches the version in the pom
+        if: github.event_name == 'push'
         run: |
           VERSION=$(mvn -B -ntp -q help:evaluate -Dexpression=project.version -DforceStdout)
           if [ "v$VERSION" != "$GITHUB_REF_NAME" ]; then
@@ -30,12 +60,19 @@ jobs:
           fi
       - name: Build and test everything
         run: mvn -B -ntp verify
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          pattern: desktop-*
+          merge-multiple: true
+          path: release
       - name: Prepare assets
         run: |
-          mkdir release
+          test -s release/Proofstack-Windows.zip
+          test -s release/Proofstack-Linux-x86_64.tar.gz
+          test -s release/Proofstack-macOS-x86_64.tar.gz
           cp proofstack-cli/target/proofstack.jar release/proofstack.jar
           cp proofstack-mcp-server/target/proofstack-mcp-server-*.jar release/proofstack-mcp-server.jar
-          cd release && sha256sum *.jar > SHA256SUMS
+          cd release && sha256sum *.jar *.tar.gz *.zip > SHA256SUMS
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release
@@ -44,6 +81,7 @@ jobs:
           retention-days: 1
 
   publish:
+    if: github.event_name == 'push'
     needs: build
     runs-on: ubuntu-latest
     permissions:

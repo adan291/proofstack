@@ -6,7 +6,6 @@ import java.io.UncheckedIOException;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
-import java.util.Locale;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
@@ -32,12 +31,12 @@ final class CvDocx {
 
     static byte[] render(Cv cv, java.util.List<CvVariant.Section> order) {
         StringBuilder body = new StringBuilder();
-        StringBuilder relationships = new StringBuilder(DOCUMENT_RELS_START);
+        Hyperlinks links = new Hyperlinks();
         CvText t = cv.t();
         paragraph(body, "Title", cv.name());
         paragraph(body, "Subtitle", cv.headline());
         if (!cv.contact().isEmpty()) {
-            contacts(body, relationships, cv.contact());
+            contacts(body, links, cv.contact());
         }
         for (var section : order) {
             switch (section) {
@@ -85,7 +84,7 @@ final class CvDocx {
                                 bullet(body, t.result() + ": " + p.result());
                             }
                             if (p.hasLink()) {
-                                bullet(body, (p.linkLabel().isEmpty() ? "" : p.linkLabel() + ": ") + p.linkUrl());
+                                linkedBullet(body, links, p.linkLabel().isEmpty() ? "" : p.linkLabel() + ": ", p.linkUrl());
                             }
                         });
                     }
@@ -103,9 +102,11 @@ final class CvDocx {
                 case CERTIFICATIONS -> {
                     if (!cv.certifications().isEmpty()) {
                         paragraph(body, "Heading1", t.certifications());
-                        cv.certifications().forEach(c -> bullet(body, c.title()
-                                + (c.detail().isEmpty() ? "" : " — " + c.detail())
-                                + (c.linked() ? " — " + c.url() : "")));
+                        cv.certifications().forEach(c -> {
+                            String text = c.title() + (c.detail().isEmpty() ? "" : " — " + c.detail());
+                            if (c.linked()) linkedBullet(body, links, text + " — ", c.url());
+                            else bullet(body, text);
+                        });
                     }
                 }
                 case LANGUAGES -> {
@@ -116,40 +117,62 @@ final class CvDocx {
                 }
             }
         }
-        return zip(document(body.toString()), styles(cv.t().lang()), relationships.append("</Relationships>").toString());
+        return zip(document(body.toString()), styles(cv.t().lang()), links.relationships());
     }
 
-    private static void contacts(StringBuilder body, StringBuilder relationships, List<Contact> contacts) {
+    private static void contacts(StringBuilder body, Hyperlinks links, List<Contact> contacts) {
         body.append("<w:p>");
         for (int i = 0; i < contacts.size(); i++) {
             Contact c = contacts.get(i);
             if (i > 0) run(body, " · ", false);
-            boolean showUrl = c.linked() && !c.url().startsWith("mailto:") && !c.url().startsWith("tel:");
-            String text = showUrl ? c.text() + ": " + c.url() : c.text();
-            URI target = showUrl ? linkedIn(c.url()) : null;
+            if (c.linked() && !c.url().startsWith("mailto:") && !c.url().startsWith("tel:")) {
+                links.write(body, c.text() + ": " + c.url(), c.url());
+            } else {
+                run(body, c.text(), false);
+            }
+        }
+        body.append("</w:p>");
+    }
+
+    private static void linkedBullet(StringBuilder body, Hyperlinks links, String prefix, String url) {
+        startBullet(body);
+        if (!prefix.isEmpty()) run(body, prefix, false);
+        links.write(body, url, url);
+        body.append("</w:p>");
+    }
+
+    // One relationship table per document. Keep full addresses visible to text extractors.
+    private static final class Hyperlinks {
+        private final StringBuilder rels = new StringBuilder(DOCUMENT_RELS_START);
+        private int count;
+
+        String relationships() {
+            return rels + "</Relationships>";
+        }
+
+        void write(StringBuilder body, String text, String url) {
+            URI target = webAddress(url);
             if (target == null) {
                 run(body, text, false);
-                continue;
+                return;
             }
-            String id = "contact" + i;
-            relationships.append("<Relationship Id=\"").append(id).append("\" Type=\"").append(R)
+            String id = "link" + ++count;
+            rels.append("<Relationship Id=\"").append(id).append("\" Type=\"").append(R)
                     .append("/hyperlink\" Target=\"").append(xml(target.toASCIIString())).append("\" TargetMode=\"External\"/>");
             body.append("<w:hyperlink r:id=\"").append(id).append("\"><w:r>")
                     .append("<w:rPr><w:color w:val=\"1F4E79\"/><w:u w:val=\"single\"/></w:rPr>")
                     .append("<w:t xml:space=\"preserve\">").append(xml(text)).append("</w:t></w:r></w:hyperlink>");
         }
-        body.append("</w:p>");
-    }
 
-    private static URI linkedIn(String url) {
-        try {
-            URI uri = URI.create(url);
-            if (!("https".equalsIgnoreCase(uri.getScheme()) || "http".equalsIgnoreCase(uri.getScheme()))
-                    || uri.getHost() == null || uri.getUserInfo() != null) return null;
-            String host = uri.getHost().toLowerCase(Locale.ROOT);
-            return host.equals("linkedin.com") || host.endsWith(".linkedin.com") ? uri : null;
-        } catch (IllegalArgumentException invalid) {
-            return null; // Preserve unparseable addresses as plain text.
+        private static URI webAddress(String url) {
+            try {
+                URI uri = URI.create(url);
+                if (!("https".equalsIgnoreCase(uri.getScheme()) || "http".equalsIgnoreCase(uri.getScheme()))
+                        || uri.getHost() == null || uri.getUserInfo() != null) return null;
+                return uri;
+            } catch (IllegalArgumentException invalid) {
+                return null;
+            }
         }
     }
 
@@ -182,9 +205,13 @@ final class CvDocx {
         items.forEach(item -> bullet(body, item));
     }
 
-    private static void bullet(StringBuilder body, String text) {
+    private static void startBullet(StringBuilder body) {
         body.append("<w:p><w:pPr><w:pStyle w:val=\"ListParagraph\"/><w:numPr><w:ilvl w:val=\"0\"/><w:numId w:val=\"")
                 .append(BULLETS).append("\"/></w:numPr></w:pPr>");
+    }
+
+    private static void bullet(StringBuilder body, String text) {
+        startBullet(body);
         run(body, text, false);
         body.append("</w:p>");
     }

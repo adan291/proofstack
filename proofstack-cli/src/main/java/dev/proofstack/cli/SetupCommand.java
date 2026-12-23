@@ -285,7 +285,7 @@ final class SetupCommand implements Callable<Integer> {
         }
     }
 
-    /** Each step on a fresh command line: picocli command objects are not meant to be re-entered. */
+
     /**
      * Lets the user pick which new repositories become projects; the others go to github-ignore.txt and are not
      * offered again. Without questions (--yes, a workflow) all of them stay, for a pull request to review.
