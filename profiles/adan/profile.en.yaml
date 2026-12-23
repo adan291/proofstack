@@ -490,6 +490,44 @@ projects:
       - "Something built for one case can be generalized: with a shared core, each new feature is just another module."
     areas:
       - backend
+  - id: clashes
+    name: 'Clashes: Revolver'
+    summary: A turn-based duelling game where each of the six chambers holds a bullet with a different effect.
+    problem: A random spin makes the next shot uncertain. How can players plan their next turn?
+    solution: Spinning changes the starting position while preserving the order in which the player loaded the bullets. A bot can simulate runs and compare outcomes using a fixed seed.
+    techStack:
+    - Lua
+    - LÖVE 11.5
+    links:
+    - label: GitHub
+      url: https://github.com/adan291/clashes
+  - id: iaglee
+    name: IAGlee · AI Workspace Manager
+    summary: A dashboard for sorting email and finding duplicate files across Google and Microsoft accounts.
+    problem: Managing several accounts means repeating the same tasks in Gmail, Outlook, Drive and OneDrive.
+    solution: A FastAPI backend separates provider integrations from the logic for classifying messages and organising files. The React dashboard supports quick actions and natural language requests.
+    techStack:
+    - Python
+    - FastAPI
+    - React
+    - Vite
+    - OAuth 2.0
+    links:
+    - label: GitHub
+      url: https://github.com/adan291/IAGlee
+    areas:
+    - backend
+    - ai
+  - id: cryptoscope
+    name: CRYPTOSCOPE
+    summary: Architecture proposal for reproducible reports on Java projects built with Maven. The repository documents the design and its technical decisions.
+    problem: Reviewers need to trace each observation back to its source and repeat the analysis without running the project.
+    solution: The design separates code observations from their assessment. It specifies which data to read from pom.xml, which versions to record and how to present the results in an HTML report.
+    links:
+    - label: GitHub
+      url: https://github.com/adan291/CRYPTOSCOPE
+    areas:
+    - architecture
 evidence:
   - id: proofstack-quality
     category: technical

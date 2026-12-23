@@ -619,6 +619,44 @@ projects:
         n, cada función nueva es un módulo más."
     areas:
       - backend
+  - id: clashes
+    name: 'Clashes: Revolver'
+    summary: Juego de duelos por turnos en el que cada una de las seis recámaras del revólver contiene una bala con un efecto distinto.
+    problem: El giro aleatorio del tambor introduce incertidumbre. ¿Cómo puede el jugador planificar su siguiente turno?
+    solution: El giro cambia la posición inicial y conserva el orden de las balas. El jugador puede decidir cómo ordenarlas. Un bot permite simular partidas y comparar sus resultados con una semilla fija.
+    techStack:
+    - Lua
+    - LÖVE 11.5
+    links:
+    - label: GitHub
+      url: https://github.com/adan291/clashes
+  - id: iaglee
+    name: IAGlee · AI Workspace Manager
+    summary: Panel para clasificar correos y localizar archivos duplicados en cuentas de Google y Microsoft.
+    problem: Organizar el correo y los archivos de varias cuentas obliga a repetir las mismas tareas en Gmail, Outlook, Drive y OneDrive.
+    solution: Una API en FastAPI separa las operaciones de cada proveedor de la lógica que clasifica mensajes y organiza archivos. El panel de React permite lanzar acciones rápidas o pedirlas en lenguaje natural.
+    techStack:
+    - Python
+    - FastAPI
+    - React
+    - Vite
+    - OAuth 2.0
+    links:
+    - label: GitHub
+      url: https://github.com/adan291/IAGlee
+    areas:
+    - backend
+    - ai
+  - id: cryptoscope
+    name: CRYPTOSCOPE
+    summary: Propuesta de arquitectura para generar informes reproducibles sobre proyectos Java con Maven. El repositorio contiene el diseño y sus decisiones técnicas.
+    problem: Una revisión de código debe explicar de dónde sale cada observación y permitir que otra persona repita el análisis sin ejecutar el proyecto.
+    solution: El diseño separa las observaciones del código de su valoración. Define qué información leer del pom.xml, qué versiones registrar y cómo presentar el resultado en un informe HTML.
+    links:
+    - label: GitHub
+      url: https://github.com/adan291/CRYPTOSCOPE
+    areas:
+    - architecture
 evidence:
   - id: proofstack-quality
     category: technical

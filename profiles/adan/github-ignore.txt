@@ -54,3 +54,5 @@ WoW-Class-Helper
 zuuul-bad
 mprof
 Mplux
+# Los tres diplomas ya figuran en certificaciones.
+certificados
