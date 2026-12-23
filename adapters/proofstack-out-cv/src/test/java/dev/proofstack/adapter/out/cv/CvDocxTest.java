@@ -89,6 +89,34 @@ class CvDocxTest {
     }
 
     @Test
+    void linksLinkedInContactsByHostAndKeepsTheVisibleAddresses() throws Exception {
+        Profile base = profile("Ada");
+        var person = new PersonalInfo("Ada", "Engineer", "Builds systems", "Madrid", null, List.of(
+                new Link("Perfil", "https://es.linkedin.com/in/ada/?a=1&b=2"),
+                new Link("LinkedIn", "https://linkedin.com/in/ada"),
+                new Link("LinkedIn", "https://linkedin.com.example.org/in/ada"),
+                new Link("LinkedIn", "https://linkedin.com/in/not valid")));
+        var input = new Profile("es", person, base.experience(), base.education(), base.projects(),
+                base.skills(), base.evidence(), base.labs(), base.languages(), base.certifications());
+        var parts = unzip(docx(input));
+        String doc = parts.get("word/document.xml");
+        String rels = parts.get("word/_rels/document.xml.rels");
+        parse(doc);
+        parse(rels);
+        assertThat(doc).contains("Perfil: https://es.linkedin.com/in/ada/?a=1&amp;b=2",
+                "LinkedIn: https://linkedin.com/in/ada", "https://linkedin.com/in/not valid");
+        var ids = java.util.regex.Pattern.compile("<w:hyperlink r:id=\"([^\"]+)\"").matcher(doc)
+                .results().map(m -> m.group(1)).toList();
+        assertThat(ids).hasSize(2).doesNotHaveDuplicates();
+        String type = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink";
+        assertThat(rels).contains("Id=\"" + ids.get(0) + "\" Type=\"" + type
+                + "\" Target=\"https://es.linkedin.com/in/ada/?a=1&amp;b=2\" TargetMode=\"External\"",
+                "Id=\"" + ids.get(1) + "\" Type=\"" + type + "\" Target=\"https://linkedin.com/in/ada\"")
+                .doesNotContain("example.org", "not valid");
+        assertThat(docx(input)).isEqualTo(docx(input));
+    }
+
+    @Test
     void theSameProfileAlwaysGivesTheSameBytes() {
         assertThat(docx(profile("Ada"))).isEqualTo(docx(profile("Ada")));
     }

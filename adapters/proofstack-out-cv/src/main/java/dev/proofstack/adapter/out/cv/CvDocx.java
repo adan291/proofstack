@@ -3,9 +3,10 @@ package dev.proofstack.adapter.out.cv;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
-import java.util.stream.Collectors;
+import java.util.Locale;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
@@ -19,6 +20,7 @@ import dev.proofstack.adapter.out.cv.Cv.Contact;
 final class CvDocx {
 
     private static final String W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+    private static final String R = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
     private static final int BULLETS = 1;
 
     private CvDocx() {
@@ -30,11 +32,12 @@ final class CvDocx {
 
     static byte[] render(Cv cv, java.util.List<CvVariant.Section> order) {
         StringBuilder body = new StringBuilder();
+        StringBuilder relationships = new StringBuilder(DOCUMENT_RELS_START);
         CvText t = cv.t();
         paragraph(body, "Title", cv.name());
         paragraph(body, "Subtitle", cv.headline());
         if (!cv.contact().isEmpty()) {
-            paragraph(body, null, cv.contact().stream().map(CvDocx::contact).collect(Collectors.joining(" · ")));
+            contacts(body, relationships, cv.contact());
         }
         for (var section : order) {
             switch (section) {
@@ -113,11 +116,41 @@ final class CvDocx {
                 }
             }
         }
-        return zip(document(body.toString()), styles(cv.t().lang()));
+        return zip(document(body.toString()), styles(cv.t().lang()), relationships.append("</Relationships>").toString());
     }
 
-    private static String contact(Contact c) {
-        return c.linked() && !c.url().startsWith("mailto:") && !c.url().startsWith("tel:") ? c.text() + ": " + c.url() : c.text();
+    private static void contacts(StringBuilder body, StringBuilder relationships, List<Contact> contacts) {
+        body.append("<w:p>");
+        for (int i = 0; i < contacts.size(); i++) {
+            Contact c = contacts.get(i);
+            if (i > 0) run(body, " · ", false);
+            boolean showUrl = c.linked() && !c.url().startsWith("mailto:") && !c.url().startsWith("tel:");
+            String text = showUrl ? c.text() + ": " + c.url() : c.text();
+            URI target = showUrl ? linkedIn(c.url()) : null;
+            if (target == null) {
+                run(body, text, false);
+                continue;
+            }
+            String id = "contact" + i;
+            relationships.append("<Relationship Id=\"").append(id).append("\" Type=\"").append(R)
+                    .append("/hyperlink\" Target=\"").append(xml(target.toASCIIString())).append("\" TargetMode=\"External\"/>");
+            body.append("<w:hyperlink r:id=\"").append(id).append("\"><w:r>")
+                    .append("<w:rPr><w:color w:val=\"1F4E79\"/><w:u w:val=\"single\"/></w:rPr>")
+                    .append("<w:t xml:space=\"preserve\">").append(xml(text)).append("</w:t></w:r></w:hyperlink>");
+        }
+        body.append("</w:p>");
+    }
+
+    private static URI linkedIn(String url) {
+        try {
+            URI uri = URI.create(url);
+            if (!("https".equalsIgnoreCase(uri.getScheme()) || "http".equalsIgnoreCase(uri.getScheme()))
+                    || uri.getHost() == null || uri.getUserInfo() != null) return null;
+            String host = uri.getHost().toLowerCase(Locale.ROOT);
+            return host.equals("linkedin.com") || host.endsWith(".linkedin.com") ? uri : null;
+        } catch (IllegalArgumentException invalid) {
+            return null; // Preserve unparseable addresses as plain text.
+        }
     }
 
     // ------------------------------------------------------------------ paragraphs
@@ -187,7 +220,7 @@ final class CvDocx {
 
     private static String document(String body) {
         return "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>"
-                + "<w:document xmlns:w=\"" + W + "\"><w:body>" + body
+                + "<w:document xmlns:w=\"" + W + "\" xmlns:r=\"" + R + "\"><w:body>" + body
                 + "<w:sectPr><w:pgSz w:w=\"11906\" w:h=\"16838\"/>"
                 + "<w:pgMar w:top=\"850\" w:right=\"964\" w:bottom=\"850\" w:left=\"964\" w:header=\"0\" w:footer=\"0\" w:gutter=\"0\"/>"
                 + "</w:sectPr></w:body></w:document>";
@@ -242,18 +275,17 @@ final class CvDocx {
             + "<Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument\" Target=\"word/document.xml\"/>"
             + "</Relationships>";
 
-    private static final String DOCUMENT_RELS = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>"
+    private static final String DOCUMENT_RELS_START = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>"
             + "<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">"
             + "<Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles\" Target=\"styles.xml\"/>"
-            + "<Relationship Id=\"rId2\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/numbering\" Target=\"numbering.xml\"/>"
-            + "</Relationships>";
+            + "<Relationship Id=\"rId2\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/numbering\" Target=\"numbering.xml\"/>";
 
-    private static byte[] zip(String document, String styles) {
+    private static byte[] zip(String document, String styles, String relationships) {
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
         try (ZipOutputStream zip = new ZipOutputStream(bytes)) {
             entry(zip, "[Content_Types].xml", CONTENT_TYPES);
             entry(zip, "_rels/.rels", ROOT_RELS);
-            entry(zip, "word/_rels/document.xml.rels", DOCUMENT_RELS);
+            entry(zip, "word/_rels/document.xml.rels", relationships);
             entry(zip, "word/document.xml", document);
             entry(zip, "word/styles.xml", styles);
             entry(zip, "word/numbering.xml", NUMBERING);
