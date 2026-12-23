@@ -1,0 +1,64 @@
+name: Clean installation
+on: workflow_dispatch
+permissions:
+  contents: read
+
+jobs:
+  install:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
+        with:
+          distribution: temurin
+          java-version: '25'
+      - run: mvn -B -ntp -DskipTests package -pl proofstack-cli -am
+      - name: Install outside checkout and generate a CV twice
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $root = Join-Path $env:RUNNER_TEMP 'Instalación limpia'
+          New-Item -ItemType Directory -Path $root | Out-Null
+          $profileFile = Join-Path $root 'Mi perfil.yaml'
+          if ($IsWindows) {
+            ./tools/package-windows.ps1
+            $zip = (Resolve-Path 'target/windows/Proofstack-Windows.zip').Path
+            $env:JAVA_HOME = ''
+            $env:PATH = "$env:SystemRoot\System32;$env:SystemRoot"
+          } else {
+            $jar = (Resolve-Path 'proofstack-cli/target/proofstack.jar').Path
+            Copy-Item profiles/example/profile.yaml $profileFile
+          }
+          Set-Location $root
+          foreach ($pass in 1,2) {
+            $dir = Join-Path $root "Versión $pass"
+            $out = Join-Path $root "Portfolio $pass"
+            if ($IsWindows) {
+              [IO.Compression.ZipFile]::ExtractToDirectory($zip, $dir)
+              if ($pass -eq 1) { Copy-Item "$dir/Proofstack/example.yaml" $profileFile }
+              $cmd = "$dir/Proofstack/Proofstack.exe"
+              $options = @()
+            } else {
+              New-Item -ItemType Directory -Path $dir | Out-Null
+              Copy-Item $jar $dir
+              $cmd = 'java'
+              $options = @('-jar', "$dir/proofstack.jar")
+            }
+            if ($pass -eq 1) { $original = (Get-FileHash $profileFile).Hash }
+            & $cmd @options build $profileFile --with-cv --project-pages --out $out
+            if ($LASTEXITCODE) { throw "Build failed on pass $pass" }
+            foreach ($file in 'index.html','cv/cv.html','cv/cv.docx','cv/cv.md','projects/p-billing-events.html') {
+              if (!(Get-Item "$out/$file").Length) { throw "Empty $file" }
+            }
+            if ((Get-FileHash $profileFile).Hash -ne $original) { throw 'Profile modified' }
+          }
+          if ((Get-FileHash 'Portfolio 1/cv/cv.md').Hash -ne (Get-FileHash 'Portfolio 2/cv/cv.md').Hash) {
+            throw 'Different CV after reinstall'
+          }
