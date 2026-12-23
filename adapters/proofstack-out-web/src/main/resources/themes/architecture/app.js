@@ -66,7 +66,7 @@
   // Background: a slow network of points that links up near the pointer. Purely decorative.
   function setUpBackground() {
     var canvas = document.querySelector('[data-fx-bg]');
-    if (!canvas || reducedMotion || !canvas.getContext) return;
+    if (!canvas || !canvas.getContext) return;
     var ctx = canvas.getContext('2d');
     var points = [];
     var pointer = { x: -9999, y: -9999 };
@@ -118,18 +118,19 @@
         ctx.fillStyle = 'rgba(124,196,255,.85)';
         ctx.fillRect(p.x - 1.5, p.y - 1.5, 3, 3);
       }
-      frame = requestAnimationFrame(draw);
+      // With reduced motion the network is drawn once, still and without following the pointer.
+      if (!reducedMotion) frame = requestAnimationFrame(draw);
     }
-    window.addEventListener('resize', resize);
+    window.addEventListener('resize', function () { resize(); if (reducedMotion) draw(); });
     window.addEventListener('pointermove', function (e) { pointer.x = e.clientX; pointer.y = e.clientY; });
     document.addEventListener('pointerleave', function () { pointer.x = pointer.y = -9999; });
     // Stop drawing while the tab is hidden.
     document.addEventListener('visibilitychange', function () {
       cancelAnimationFrame(frame);
-      if (!document.hidden) frame = requestAnimationFrame(draw);
+      if (!document.hidden && !reducedMotion) frame = requestAnimationFrame(draw);
     });
     resize();
-    frame = requestAnimationFrame(draw);
+    if (reducedMotion) draw(); else frame = requestAnimationFrame(draw);
   }
   // Cards and nodes: light that follows the pointer, plus a small tilt. CSS variables only, no inline styles.
   function setUpTilt() {

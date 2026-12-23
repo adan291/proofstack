@@ -99,11 +99,9 @@ experience:
     highlights:
       - "Desarrollo de funcionalidades y resolución de errores en Java (backend) y React (frontend), con soporte de incidencias."
       - "Al incorporarme, desarrollo full stack con React y Spring Boot 4 sobre arquitectura hexagonal, con DTO y DAO, MongoDB y acceso a datos con JDBC."
-      - "Microservicios con Spring Boot y APIs REST con Spring MVC, sobre MongoDB y MySQL."
-      - "QA con Selenium en Java: automatización de pruebas y pruebas de regresión."
-      - "Pruebas con JUnit y Mockito."
-      - "Backend de una plataforma interna de gestión de eventos (API REST con Spring Boot, MongoDB y almacenamiento de objetos)."
       - "Actualmente, migración de aplicaciones: construcción con Maven, paso de javax a jakarta, Tomcat 8 a Tomcat 9 y tablas de JMesa a DataTables."
+      - "Microservicios con Spring Boot y APIs REST con Spring MVC, sobre MongoDB y MySQL."
+      - "QA con Selenium en Java (automatización y pruebas de regresión) y pruebas unitarias con JUnit y Mockito."
       - "Metodología ágil con Jira: sprints de 4 semanas y dailies."
     technologies:
       - Java
@@ -111,17 +109,13 @@ experience:
       - React
       - MongoDB
       - MySQL
+      - JDBC
       - JUnit
       - Mockito
-      - Jenkins
+      - Selenium
+      - Maven
       - Tomcat
       - Jakarta EE
-      - DataTables
-      - JMesa
-      - Docker
-      - Jira
-      - Selenium
-      - JDBC
     evidence:
       - event-platform-backend
   - id: indra
@@ -192,6 +186,7 @@ education:
 projects:
   - id: proofstack
     name: Proofstack
+    personal: true
     summary: "Generador open source que crea un portfolio web y un CV a partir de\
       \ un solo fichero, profile.yaml. Este portfolio y este CV están hechos con é\
       l."
@@ -273,6 +268,7 @@ projects:
         \ el mapeo y el almacenamiento cambiaron sin tocar el dominio."
   - id: agent-life
     name: Agent Life
+    personal: true
     summary: "Hotel isométrico en el que agentes de IA (Arquitecto, Desarrollador\
       \ y QA) hacen trabajo real sobre un repositorio git y entregan el resultado\
       \ como una rama. Presentado a Kiroween 2026."
@@ -321,6 +317,7 @@ projects:
         \ con hallazgos de seguridad."
   - id: ges
     name: "GES: migración de Swing a Spring Boot"
+    personal: true
     summary: "Aplicación de gestión de eventos (camareros, salones y asignaciones)\
       \ migrada de una app de escritorio Java Swing a una API REST con Spring Boot\
       \ y un cliente JavaFX."
@@ -357,6 +354,7 @@ projects:
         \ especificación."
   - id: backend-factory
     name: Fábrica de backends
+    personal: true
     summary: "Asistente web que genera un backend Spring Boot completo (entidades,\
       \ relaciones, DTOs, servicios, tests y Docker) y lo entrega en un ZIP."
     problem: Montar el esqueleto de cada backend nuevo es repetitivo y se hace a mano.
@@ -398,6 +396,7 @@ projects:
         revisión con IA comprueba el proyecto generado.
   - id: relacionar-clases
     name: RelacionarClases
+    personal: true
     summary: "Aplicación JavaFX que lee clases Java y propone las relaciones entre\
       \ entidades (OneToOne, OneToMany…), y que aprende de lo que el usuario acepta\
       \ o rechaza."
@@ -434,6 +433,7 @@ projects:
         s rápido midiendo con JMH antes de optimizar."
   - id: ai-devos
     name: AI DevOS (Discord)
+    personal: true
     summary: "Orquestador de agentes de IA sobre Discord: cada hilo es una tarea y\
       \ varios agentes con roles distintos (arquitecto, desarrollador, revisor, QA…\
       ) trabajan sobre ella."
@@ -468,6 +468,7 @@ projects:
         \ añadir Slack, Telegram o webhooks no toca a los agentes."
   - id: pedidos-api
     name: API de pedidos
+    personal: true
     summary: "API REST de pedidos con Spring Boot, PostgreSQL y seguridad JWT, hecha\
       \ para practicar el ecosistema Spring."
     problem: "Quería practicar una API completa con Spring: persistencia, seguridad\
@@ -518,6 +519,7 @@ projects:
         url: https://www.serbatic.es/
   - id: streamcrowd
     name: StreamCrowd
+    personal: true
     summary: "Aplicación web para streamers de Twitch, con YouTube y Kick en camino:\
       \ encuestas en directo, sorteos, predicciones, más de 13 minijuegos y overlays\
       \ para OBS."
@@ -549,6 +551,7 @@ projects:
         \ de calor de actividad) con exportación a CSV y Excel."
   - id: semantic-search
     name: Búsqueda semántica con LLM local (RAG)
+    personal: true
     summary: "Prototipo en Spring Boot que busca documentos por su significado y responde\
       \ con un LLM local, sin servicios externos."
     problem: Una búsqueda por palabras clave no encuentra un documento si la pregunta
@@ -577,6 +580,7 @@ projects:
         \ por HTTP, todo en local."
   - id: waves
     name: Whispers of the Wave
+    personal: true
     summary: "Experiencia interactiva para la Game Off 2025, con la temática «waves»\
       : hablas con el mar y este te responde con IA para ayudarte a ordenar tus pensamientos."
     problem: Quería un juego que ayudase a calmar la mente y a ver los propios pensamientos
@@ -600,6 +604,7 @@ projects:
     featured: true
   - id: mhub
     name: mhub
+    personal: true
     summary: "Bot de Discord con web propia para una comunidad: inscripciones a eventos\
       \ con roles y cupos, y un directorio de miembros por categorías."
     problem: "La comunidad usaba dos bots que hice para World of Warcraft, uno para\
@@ -626,6 +631,7 @@ projects:
       - backend
   - id: clashes
     name: 'Clashes: Revolver'
+    personal: true
     summary: Juego de duelos por turnos en el que cada una de las seis recámaras del revólver contiene una bala con un efecto distinto.
     problem: El giro aleatorio del tambor introduce incertidumbre. ¿Cómo puede el jugador planificar su siguiente turno?
     solution: El giro cambia la posición inicial y conserva el orden de las balas. El jugador puede decidir cómo ordenarlas. Un bot permite simular partidas y comparar sus resultados con una semilla fija.
@@ -637,6 +643,7 @@ projects:
       url: https://github.com/adan291/clashes
   - id: iaglee
     name: IAGlee · AI Workspace Manager
+    personal: true
     summary: Panel para clasificar correos y localizar archivos duplicados en cuentas de Google y Microsoft.
     problem: Organizar el correo y los archivos de varias cuentas obliga a repetir las mismas tareas en Gmail, Outlook, Drive y OneDrive.
     solution: Una API en FastAPI separa las operaciones de cada proveedor de la lógica que clasifica mensajes y organiza archivos. El panel de React permite lanzar acciones rápidas o pedirlas en lenguaje natural.
@@ -654,6 +661,7 @@ projects:
     - ai
   - id: cryptoscope
     name: CRYPTOSCOPE
+    personal: true
     summary: Propuesta de arquitectura para generar informes reproducibles sobre proyectos Java con Maven. El repositorio contiene el diseño y sus decisiones técnicas.
     problem: Una revisión de código debe explicar de dónde sale cada observación y permitir que otra persona repita el análisis sin ejecutar el proyecto.
     solution: El diseño separa las observaciones del código de su valoración. Define qué información leer del pom.xml, qué versiones registrar y cómo presentar el resultado en un informe HTML.

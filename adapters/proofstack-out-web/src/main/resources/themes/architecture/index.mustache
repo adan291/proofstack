@@ -57,10 +57,10 @@
     {{#hasExperience}}<li><a href="#experience">{{t.experience}}</a></li>{{/hasExperience}}
     {{#hasEducationSection}}<li><a href="#education">{{t.education}}</a></li>{{/hasEducationSection}}
     {{#person.hasLinks}}<li><a href="#contact">{{t.contact}}</a></li>{{/person.hasLinks}}
-    <li id="appearance" hidden><label>{{#spanish}}Tema{{/spanish}}{{^spanish}}Theme{{/spanish}}
-      <select id="color-mode"><option value="dark">{{#spanish}}Oscuro{{/spanish}}{{^spanish}}Dark{{/spanish}}</option>
+    <li id="appearance" hidden>
+      <select id="color-mode" aria-label="{{#spanish}}Tema{{/spanish}}{{^spanish}}Theme{{/spanish}}"><option value="dark">{{#spanish}}Oscuro{{/spanish}}{{^spanish}}Dark{{/spanish}}</option>
       <option value="light">{{#spanish}}Claro{{/spanish}}{{^spanish}}Light{{/spanish}}</option>
-      <option value="auto">Auto</option></select></label></li>
+      <option value="auto">Auto</option></select></li>
     {{#alternates}}<li class="toc__lang"><a href="{{href}}" hreflang="{{lang}}" lang="{{lang}}">{{name}}</a></li>{{/alternates}}
   </ul>
 </nav>

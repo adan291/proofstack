@@ -92,11 +92,9 @@ experience:
     highlights:
       - "Feature development and bug fixing in Java (backend) and React (frontend), with incident support."
       - "On joining, full-stack development with React and Spring Boot 4 on a hexagonal architecture, with DTOs and DAOs, MongoDB and JDBC data access."
-      - "Microservices with Spring Boot and REST APIs with Spring MVC, on MongoDB and MySQL."
-      - "QA with Selenium in Java: test automation and regression testing."
-      - "Testing with JUnit and Mockito."
-      - "Backend of an internal event management platform (REST API with Spring Boot, MongoDB and object storage)."
       - "Currently migrating applications: Maven builds, javax to jakarta, Tomcat 8 to Tomcat 9, and tables from JMesa to DataTables."
+      - "Microservices with Spring Boot and REST APIs with Spring MVC, on MongoDB and MySQL."
+      - "QA with Selenium in Java (test automation and regression testing) and unit testing with JUnit and Mockito."
       - "Agile with Jira: 4-week sprints and daily stand-ups."
     technologies:
       - Java
@@ -104,17 +102,13 @@ experience:
       - React
       - MongoDB
       - MySQL
+      - JDBC
       - JUnit
       - Mockito
-      - Jenkins
+      - Selenium
+      - Maven
       - Tomcat
       - Jakarta EE
-      - DataTables
-      - JMesa
-      - Docker
-      - Jira
-      - Selenium
-      - JDBC
     evidence:
       - event-platform-backend
   - id: indra
@@ -182,6 +176,7 @@ education:
 projects:
   - id: proofstack
     name: Proofstack
+    personal: true
     summary: "Open source generator that builds a web portfolio and a CV from a single file, profile.yaml. This portfolio and this CV are made with it."
     problem: "A portfolio and a CV kept by hand drift apart, and they tend to be lists of technologies with no proof of what was done."
     solution: "Java 25 core with hexagonal architecture: it depends on no framework, and every output (website, CV in Markdown, HTML, DOCX and PDF, MCP server, AI question service) is an adapter. It includes LinkedIn and GitHub importers and a local editor in the browser. ArchUnit checks the layer rules, every decision is written down in an ADR, and GitHub Actions builds, tests and publishes the site."
@@ -241,6 +236,7 @@ projects:
       architecture: "App, domain and infra layers with separate commands and queries: the mapping and the storage changed without touching the domain."
   - id: agent-life
     name: Agent Life
+    personal: true
     summary: "Isometric hotel where AI agents (Architect, Developer and QA) do real work on a git repository and deliver the result as a branch. Entered in Kiroween 2026."
     problem: "An agent that writes code with no limits is a risk: it can touch the repository, the network or the secrets, and nobody reviews its work before accepting it."
     solution: "Each job is a state machine. The Architect proposes a plan and nothing is written until the user approves it. The Developer works in an isolated git worktree, with no shell and no network. The engine validates the diff and runs the tests in Docker with no network, CPU, memory and time limits, and an unprivileged user. QA reviews the diff and the log, and the result is delivered as a branch without touching the working copy."
@@ -274,6 +270,7 @@ projects:
       devops: "The agents' code is tested in Docker with no network and with CPU, memory and time limits, and a pre-push hook blocks publishing with security findings."
   - id: ges
     name: "GES: migration from Swing to Spring Boot"
+    personal: true
     summary: "Event management application (waiters, halls and assignments) migrated from a Java Swing desktop app to a REST API with Spring Boot and a JavaFX client."
     problem: "The original application mixed interface and data in a desktop program with an unusual object database (NeoDatis), hard to maintain and to use from other clients."
     solution: "Layered architecture with Spring Boot 3.2 and Java 21, Spring Data JPA on H2, CRUD endpoints for waiters, halls and events, and JWT authentication with roles. The JavaFX client only consumes the API. Each phase (layers, REST API, roles, billing) was defined as a specification before writing code."
@@ -300,6 +297,7 @@ projects:
       architecture: "From a desktop app that mixed interface and data to a layered API with a client that only consumes it, defined phase by phase as a specification."
   - id: backend-factory
     name: Backend factory
+    personal: true
     summary: "Web wizard that generates a complete Spring Boot backend (entities, relationships, DTOs, services, tests and Docker) and delivers it as a ZIP."
     problem: "Setting up the skeleton of every new backend is repetitive and done by hand."
     solution: "Four pieces that talk over HTTP, each in its own repository: a React wizard where you define the project, the entities and the relationships; an Express BFF that orchestrates the rest; a Java 25 generator split into 9 Maven modules; and the RelacionarClases API, which suggests relationships. An AI review checks the result. The contracts between pieces live in a decisions document that is changed before the code."
@@ -331,6 +329,7 @@ projects:
       ai: "The RelacionarClases API suggests the relationships between entities, and an AI review checks the generated project."
   - id: relacionar-clases
     name: RelacionarClases
+    personal: true
     summary: "JavaFX application that reads Java classes and suggests the relationships between entities (OneToOne, OneToMany…), and learns from what the user accepts or rejects."
     problem: "Working out the relationships between dozens of entities by hand is slow and easy to get wrong."
     solution: "It combines two analyses. The structural one reads fields, collections and types from the source code with JavaParser. The semantic one suggests relationships from name similarity and from the user's past decisions, saved in a JSON file. It also offers an HTTP API with Javalin, which is the one the backend factory uses."
@@ -357,6 +356,7 @@ projects:
       backend: "It serves the analysis as an HTTP API with Javalin, and I made it 22 times faster by measuring with JMH before optimizing."
   - id: ai-devos
     name: AI DevOS (Discord)
+    personal: true
     summary: "AI agent orchestrator on Discord: each thread is a task, and several agents with different roles (architect, developer, reviewer, QA…) work on it."
     problem: "Chat bots do not remember the project context and do not coordinate several roles on the same task."
     solution: "A Discord gateway with no business logic forwards events to an orchestrator, which loads the context of the organization, the project and the thread and decides which agents act and in what order. A memory agent stores decisions and mistakes in PostgreSQL for later tasks, a router picks the model by task complexity, and a REST API lets you request code reviews over HTTP."
@@ -381,6 +381,7 @@ projects:
       architecture: "A gateway with no business logic and an event-driven orchestrator: adding Slack, Telegram or webhooks does not touch the agents."
   - id: pedidos-api
     name: Orders API
+    personal: true
     summary: "Orders REST API with Spring Boot, PostgreSQL and JWT security, built to practice the Spring ecosystem."
     problem: "I wanted to practice a complete API with Spring: persistence, security and messaging."
     solution: "Controllers, services and repositories with Spring Data JPA on PostgreSQL, JWT authentication and mapping with MapStruct. The local environment starts with Docker Compose (PostgreSQL, RabbitMQ and SonarQube), and it has three test classes."
@@ -421,6 +422,7 @@ projects:
         url: https://www.serbatic.es/
   - id: streamcrowd
     name: StreamCrowd
+    personal: true
     summary: "Web app for Twitch streamers, with YouTube and Kick on the way: live polls, giveaways, predictions, more than 13 mini-games and OBS overlays."
     problem: "Streamers depend on many chat commands and several separate tools to interact with their audience."
     solution: "A single React 19 and TypeScript app that turns those commands into buttons and panels. It reads the chat in real time, shows the results as OBS overlays, uses Firebase for sign-in and installs as an app (PWA) on desktop and mobile. It has 147 test files with Vitest and Playwright."
@@ -444,6 +446,7 @@ projects:
       data: "Stream metrics (messages per minute, engagement, retention and an activity heat map) with CSV and Excel export."
   - id: semantic-search
     name: Semantic search with a local LLM (RAG)
+    personal: true
     summary: "Spring Boot prototype that searches documents by meaning and answers with a local LLM, with no external services."
     problem: "Keyword search does not find a document if the question uses other words (\"request vacation\" versus \"ask for days off\")."
     solution: "Each document and each question is turned into a vector (embedding) with nomic-embed-text on Ollama. Documents are ranked by cosine similarity with the question, and the closest ones are passed as context to a local LLM, which writes the answer. Everything is served from a GET /search endpoint."
@@ -465,6 +468,7 @@ projects:
       backend: "Spring Boot API with a GET /search endpoint that calls Ollama over HTTP, all running locally."
   - id: waves
     name: Whispers of the Wave
+    personal: true
     summary: "Interactive experience for Game Off 2025, with the theme \"waves\": you talk to the sea and it answers with AI to help you sort out your thoughts."
     problem: "I wanted a game that helps calm the mind and see your own thoughts more clearly."
     solution: "You choose one of four waves (calm, deep, energetic or healing), each with its own AI character, visual atmosphere and way of talking. Answers come from Google Gemini, or from predefined responses when offline, and are read aloud with text-to-speech. It can be installed as an app (PWA)."
@@ -482,6 +486,7 @@ projects:
     featured: true
   - id: mhub
     name: mhub
+    personal: true
     summary: "Discord bot with its own website for a community: event sign-ups with roles and slots, and a member directory by category."
     problem: "The community used two bots I made for World of Warcraft, one to sign up for Mythic+ dungeons and one for professions, each with its own commands and data."
     solution: "A single process with a shared core and modules: sign-ups (the first bot), directory (the second) and a bridge that links event roles to directory skills. The same application serves a web API with FastAPI, sign-in with Discord (OAuth2) and real-time updates (SSE)."
@@ -500,6 +505,7 @@ projects:
       - backend
   - id: clashes
     name: 'Clashes: Revolver'
+    personal: true
     summary: A turn-based duelling game where each of the six chambers holds a bullet with a different effect.
     problem: A random spin makes the next shot uncertain. How can players plan their next turn?
     solution: Spinning changes the starting position while preserving the order in which the player loaded the bullets. A bot can simulate runs and compare outcomes using a fixed seed.
@@ -511,6 +517,7 @@ projects:
       url: https://github.com/adan291/clashes
   - id: iaglee
     name: IAGlee · AI Workspace Manager
+    personal: true
     summary: A dashboard for sorting email and finding duplicate files across Google and Microsoft accounts.
     problem: Managing several accounts means repeating the same tasks in Gmail, Outlook, Drive and OneDrive.
     solution: A FastAPI backend separates provider integrations from the logic for classifying messages and organising files. The React dashboard supports quick actions and natural language requests.
@@ -528,6 +535,7 @@ projects:
     - ai
   - id: cryptoscope
     name: CRYPTOSCOPE
+    personal: true
     summary: Architecture proposal for reproducible reports on Java projects built with Maven. The repository documents the design and its technical decisions.
     problem: Reviewers need to trace each observation back to its source and repeat the analysis without running the project.
     solution: The design separates code observations from their assessment. It specifies which data to read from pom.xml, which versions to record and how to present the results in an HTML report.
